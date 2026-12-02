@@ -14,6 +14,7 @@ FastAPI
     |-- Background summary refresh for older messages
     |-- Cross-encoder reranking
     |-- Ollama grounded answer generation with history as context only
+    |-- Sentence-level evidence guard against cross-sentence fact blending
     |-- Persist user/assistant turns and source metadata
     |
     v
@@ -27,6 +28,7 @@ PostgreSQL + pgvector + conversations
 - Query responses number retrieved chunks and constrain displayed source citations to that retrieved set; missing model citations receive a transparent source footer.
 - Retrieval is independently testable from generation.
 - Conversations and messages are stored separately from document records; deleting a conversation cascades only to its messages.
+- Deleting a document cascades to its indexed chunks and leaves conversations and other documents untouched.
 - Recent conversation turns help resolve follow-up questions, but are never treated as evidence; current retrieved document chunks remain the source of factual citations.
 - The conversation summary is updated in a background task after enough older messages accumulate; the latest six messages remain verbatim.
 - Summary refresh failures do not fail the current answer. Summaries and recent turns are contextual hints, never evidence.
