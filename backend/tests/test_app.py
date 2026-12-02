@@ -546,3 +546,12 @@ def test_refresh_conversation_summary_skips_when_recent_history_is_short(monkeyp
     monkeypatch.setattr(api.httpx, "post", unexpected_summary_call)
 
     assert api.refresh_conversation_summary(UUID("00000000-0000-0000-0000-000000000001")) is False
+
+
+def test_ensure_source_citations_does_not_cite_sources_for_abstentions():
+    sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
+    answer = api.ensure_source_citations(
+        "The handbook does not specify a sick-leave entitlement.",
+        sources,
+    )
+    assert answer == "The handbook does not specify a sick-leave entitlement."
