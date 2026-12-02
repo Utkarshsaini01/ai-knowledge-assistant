@@ -657,6 +657,49 @@ def _answer_has_numeric_evidence_conflict(
     return not expected_facts.issubset(_number_unit_facts(answer))
 
 
+def _answer_has_cross_sentence_fact_blend(answer: str, sources: list[dict]) -> bool:
+    """Reject a factual answer sentence whose key claims only appear in separate evidence sentences.
+
+    This conservative guard catches relation hallucinations created by combining nearby
+    facts (for example, linking an incident severity to a deployment requirement).
+    """
+    import re
+
+    evidence_sentences = []
+    for source in sources:
+        for sentence in re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip()):
+            terms = _answer_terms(sentence)
+            if len(terms) >= 2:
+                evidence_sentences.append(terms)
+
+    for answer_sentence in re.split(r"(?<=[.!?])\\s+", answer.strip()):
+        # Citations and formatting should not affect the evidence comparison.
+        cleaned = re.sub(r"\\[Source\\s+\\d+\\]", "", answer_sentence, flags=re.IGNORECASE)
+        answer_terms = _answer_terms(cleaned)
+        if len(answer_terms) < 4:
+            continue
+
+        overlaps = [answer_terms & evidence for evidence in evidence_sentences]
+        best_coverage = max((len(overlap) / len(answer_terms) for overlap in overlaps), default=0)
+        if best_coverage >= 0.5:
+            continue
+
+        # Require two separate evidence sentences to contribute distinct, meaningful
+        # terms before rejecting; generic paraphrases and weak lexical matches pass.
+        contributors = [overlap for overlap in overlaps if len(overlap) >= 2]
+        if len(contributors) < 2:
+            continue
+        union_terms = set().union(*contributors)
+        has_distinct_contributions = any(
+            len(left - right) >= 1 and len(right - left) >= 1
+            for index, left in enumerate(contributors)
+            for right in contributors[index + 1:]
+        )
+        if has_distinct_contributions and len(union_terms) / len(answer_terms) >= 0.6:
+            return True
+    return False
+
+
 def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dict] | None = None) -> bool:
     """Detect metadata-only or query-irrelevant model output."""
     import re
@@ -678,6 +721,8 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
         )
         return any(bridge in tail for bridge in unsupported_bridges)
     if _answer_has_numeric_evidence_conflict(question, answer, sources or []):
+        return True
+    if _answer_has_cross_sentence_fact_blend(answer, sources or []):
         return True
     query_terms = _answer_terms(question)
     answer_terms = _answer_terms(answer)
