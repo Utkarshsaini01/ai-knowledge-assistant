@@ -576,6 +576,7 @@ def test_extractive_answer_selects_relevant_handbook_sentences_and_cites_sources
     assert "20 days of paid annual leave" in answer
     assert "[Source 1]" in answer
     assert "Multi-factor authentication" not in answer
+    assert "five business days" not in answer
 
 
 def test_extractive_answer_handles_mfa_synonym():
