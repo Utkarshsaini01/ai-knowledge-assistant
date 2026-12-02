@@ -1,6 +1,5 @@
 import json
 import platform
-import statistics
 import sys
 import time
 from pathlib import Path
@@ -45,8 +44,9 @@ def main():
     if unknown_references:
         raise ValueError(f"Queries reference unknown document IDs: {sorted(unknown_references)}")
 
+    model_name = DATASET.get("model", MODEL_NAME)
     started = time.perf_counter()
-    model = SentenceTransformer(DATASET.get("model", MODEL_NAME))
+    model = SentenceTransformer(model_name)
     model_load_seconds = time.perf_counter() - started
 
     doc_vectors = model.encode(
@@ -86,13 +86,14 @@ def main():
             "metrics": metrics,
         })
 
-    aggregate = mean_metrics(query_results_metrics := [
-        result["metrics"] for result in query_results
-    ], METRIC_NAMES)
+    aggregate = mean_metrics(
+        [result["metrics"] for result in query_results],
+        METRIC_NAMES,
+    )
     count = len(queries)
     report = {
         "dataset_version": DATASET["version"],
-        "model": MODEL_NAME,
+        "model": model_name,
         "documents": len(docs),
         "queries": count,
         "ranking_metrics_macro_average": {
