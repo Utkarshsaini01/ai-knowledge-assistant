@@ -22,6 +22,23 @@ OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 RERANKER_MODEL = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+
+RETRIEVAL_QUERY_ALIASES = {
+    "sev1": "severity one",
+    "sev2": "severity two",
+    "sev3": "severity three",
+}
+
+
+def normalize_query_for_retrieval(question: str) -> str:
+    """Expand common incident-severity shorthand without changing the user's question."""
+    import re
+
+    def expand_severity(match):
+        return RETRIEVAL_QUERY_ALIASES[match.group(0).lower()]
+
+    return re.sub(r"\bsev[\s-]?([123])\b", expand_severity, question, flags=re.IGNORECASE)
+
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "900"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "150"))
@@ -368,10 +385,11 @@ async def upload_document(file: UploadFile = File(...)):
 def query_documents(request: QueryRequest):
     try:
         ensure_schema()
-        vector = embed([request.question])[0]
+        retrieval_question = normalize_query_for_retrieval(request.question)
+        vector = embed([retrieval_question])[0]
         candidate_k = max(20, request.top_k * 4)
-        candidates = retrieve(vector, candidate_k, request.question)
-        sources = rerank_sources(request.question, candidates, request.top_k)
+        candidates = retrieve(vector, candidate_k, retrieval_question)
+        sources = rerank_sources(retrieval_question, candidates, request.top_k)
         answer = answer_with_ollama(request.question, sources)
         numbered_sources = [
             {**source, "source_id": index}
