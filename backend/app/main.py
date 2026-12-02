@@ -416,7 +416,7 @@ def refresh_conversation_summary(conversation_id: UUID) -> bool:
             conversation = cur.fetchone()
             if conversation is None:
                 return False
-            existing_summary, summarized_through = conversation
+            summarized_through = conversation[0]
             cur.execute(
                 """SELECT id, role, content FROM conversation_messages
                 WHERE conversation_id = %s ORDER BY id""",
@@ -441,7 +441,7 @@ def refresh_conversation_summary(conversation_id: UUID) -> bool:
         ]
         if not user_messages:
             return False
-        transcript = "\\n".join(f"User: {content}" for content in user_messages)
+        transcript = "\n".join(f"User: {content}" for content in user_messages)
         prompt = (
             "Create a concise durable memory summary using ONLY the user-authored messages "
             "below. Assistant messages and prior summaries are deliberately excluded. "
