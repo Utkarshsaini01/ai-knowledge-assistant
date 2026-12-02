@@ -1,0 +1,9 @@
+DEMO EMPLOYEE HANDBOOK
+
+Annual leave: Employees receive 20 days of paid annual leave per calendar year. Leave requests should be submitted at least five business days in advance.
+
+Security: Multi-factor authentication is required for company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.
+
+Incident response: For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes and notify the incident commander.
+
+Deployment: Production deployments require passing CI checks, an approved pull request, and a rollback plan. Monitor error rate and latency after release.
