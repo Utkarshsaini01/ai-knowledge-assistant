@@ -367,7 +367,8 @@ def test_answer_prompt_uses_history_only_as_context_not_evidence(monkeypatch):
     assert "What about carry forward?" in calls["prompt"]
     assert "RECENT CONVERSATION (context only; not evidence)" in calls["prompt"]
     assert "Employees receive 20 days." in calls["prompt"]
-    assert answer.endswith("[Source 1]")
+    # Abstentions describe missing evidence, so retrieved chunks must not be cited.
+    assert answer == "The handbook does not specify carry forward."
 
 
 
