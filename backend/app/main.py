@@ -78,6 +78,9 @@ def extract_pages(filename: str, content: bytes) -> list[tuple[int | None, str]]
 def db():
     conn = psycopg.connect(DATABASE_URL)
     try:
+        # The extension must exist before psycopg can register the vector type.
+        with conn.cursor() as cur:
+            cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
         register_vector(conn)
         yield conn
         conn.commit()
