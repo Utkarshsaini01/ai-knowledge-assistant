@@ -68,3 +68,39 @@ def test_query_returns_answer_and_sources(monkeypatch):
     assert response.status_code == 200
     assert response.json()["answer"].startswith("Employees receive 20 days")
     assert response.json()["sources"][0]["filename"] == "handbook.txt"
+
+
+def test_ensure_source_citations_adds_fallback_when_model_omits_them():
+    sources = [
+        {"filename": "handbook.txt", "snippet": "Annual leave is 20 days."},
+        {"filename": "security.txt", "snippet": "MFA is required."},
+    ]
+    answer = api.ensure_source_citations("Employees receive 20 days of leave.", sources)
+    assert answer.endswith("Sources: [Source 1], [Source 2]")
+
+
+def test_ensure_source_citations_preserves_valid_model_citation():
+    sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
+    answer = api.ensure_source_citations("Employees receive 20 days. [Source 1]", sources)
+    assert answer == "Employees receive 20 days. [Source 1]"
+
+
+def test_ensure_source_citations_removes_unknown_source_ids():
+    sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
+    answer = api.ensure_source_citations("Employees receive 20 days. [Source 9]", sources)
+    assert "[Source 9]" not in answer
+    assert "Sources: [Source 1]" in answer
+
+
+def test_query_numbers_sources_for_ui_citations(monkeypatch):
+    source = {
+        "document_id": "doc-1", "filename": "handbook.txt", "page": None,
+        "snippet": "Annual leave is 20 days.", "similarity": 0.91,
+    }
+    monkeypatch.setattr(api, "embed", lambda texts: [[0.0] * 384])
+    monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "retrieve", lambda vector, top_k: [source])
+    monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources: "20 days. [Source 1]")
+    response = client.post("/query", json={"question": "How many annual leave days?"})
+    assert response.status_code == 200
+    assert response.json()["sources"][0]["source_id"] == 1
