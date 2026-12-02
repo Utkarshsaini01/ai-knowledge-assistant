@@ -1,0 +1,11 @@
+DEMO SECURITY STANDARDS
+
+Access requests: Access to production systems requires approval from the service owner. Privileged access is granted for a maximum of 24 hours and must use an individual account.
+
+Credential rotation: Production service credentials must be rotated every 90 days. Suspected credential exposure must be reported to the security team immediately.
+
+Data handling: Customer personal data must be encrypted in transit and at rest. Production data must not be copied to personal devices or unapproved storage locations.
+
+Vulnerability management: Critical vulnerabilities must be triaged within 24 hours. High-severity vulnerabilities must be triaged within five business days.
+
+Audit records: Access to production systems is logged. Audit logs are retained for 365 days.
