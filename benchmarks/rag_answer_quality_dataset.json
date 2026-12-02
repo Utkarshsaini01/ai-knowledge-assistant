@@ -227,7 +227,10 @@
         "not specified",
         "couldn't find relevant information",
         "does not state"
-      ]
+      ,
+        "do not specify",
+        "don't specify",
+        "does not specifically mention"]
     }
   ]
 }
