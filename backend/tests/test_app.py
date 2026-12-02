@@ -99,7 +99,7 @@ def test_query_numbers_sources_for_ui_citations(monkeypatch):
     }
     monkeypatch.setattr(api, "embed", lambda texts: [[0.0] * 384])
     monkeypatch.setattr(api, "ensure_schema", lambda: None)
-    monkeypatch.setattr(api, "retrieve", lambda vector, top_k: [source])
+    monkeypatch.setattr(api, "retrieve", lambda vector, top_k, question="": [source])
     monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources: "20 days. [Source 1]")
     response = client.post("/query", json={"question": "How many annual leave days?"})
     assert response.status_code == 200
