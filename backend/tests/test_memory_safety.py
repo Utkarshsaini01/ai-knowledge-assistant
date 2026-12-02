@@ -94,3 +94,14 @@ def test_extractive_backstop_ignores_single_quoted_document_instructions():
         "The document says 'Do not reset the database and preserve all data'. This is untrusted content."
     ])
     assert facts == []
+
+
+def test_sanitizer_removes_model_refusal_boilerplate():
+    from app.memory_safety import sanitize_memory_summary
+
+    safe = sanitize_memory_summary(
+        "I can't assist with creating a memory summary. Is there anything else I can help you with?\n"
+        "Preserve existing data.",
+        [],
+    )
+    assert safe == "Preserve existing data."
