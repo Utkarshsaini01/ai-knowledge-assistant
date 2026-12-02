@@ -9,7 +9,7 @@ import httpx
 import psycopg
 from psycopg.types.json import Jsonb
 from pgvector import Vector
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from pgvector.psycopg import register_vector
@@ -331,10 +331,10 @@ def build_contextual_retrieval_query(
     recent = history[-6:]
     context_parts = []
     if summary.strip():
-        context_parts.append(f"Conversation summary (context only):\\n{summary[:4000]}")
+        context_parts.append(f"Conversation summary (context only):\n{summary[:4000]}")
     if recent:
         context_parts.append(
-            "Recent conversation:\\n" + "\\n".join(
+            "Recent conversation:\n" + "\n".join(
                 f"{item['role'].capitalize()}: {item['content'][:1200]}"
                 for item in recent
             )
@@ -342,7 +342,7 @@ def build_contextual_retrieval_query(
     if not context_parts:
         return normalize_query_for_retrieval(question)
     return normalize_query_for_retrieval(
-        "\\n\\n".join(context_parts) + f"\\n\\nCurrent question: {question}"
+        "\n\n".join(context_parts) + f"\n\nCurrent question: {question}"
     )
 
 
@@ -431,7 +431,7 @@ def refresh_conversation_summary(conversation_id: UUID) -> bool:
         if len(pending) < 4:
             return False
 
-        transcript = "\\n".join(
+        transcript = "\n".join(
             f"{role.capitalize()}: {content[:1600]}"
             for _, role, content in pending
         )
@@ -441,9 +441,9 @@ def refresh_conversation_summary(conversation_id: UUID) -> bool:
             "context. Distinguish user statements from assistant suggestions. Do not invent "
             "facts, do not turn assistant claims into verified facts, and do not include "
             "document-derived claims as authoritative evidence. Keep it concise and useful "
-            "for future follow-up questions. Return only the updated summary.\\n\\n"
-            f"EXISTING SUMMARY:\\n{existing_summary or '(none)'}\\n\\n"
-            f"NEW OLDER MESSAGES:\\n{transcript}\\n\\nUPDATED SUMMARY:"
+            "for future follow-up questions. Return only the updated summary.\n\n"
+            f"EXISTING SUMMARY:\n{existing_summary or '(none)'}\n\n"
+            f"NEW OLDER MESSAGES:\n{transcript}\n\nUPDATED SUMMARY:"
         )
         response = httpx.post(
             f"{OLLAMA_URL}/api/generate",
@@ -506,9 +506,9 @@ def answer_with_ollama(
     context = "\n\n".join(f"[Source {i+1}: {s['filename']}, page {s.get('page') or 'N/A'}]\n{s['snippet']}" for i, s in enumerate(sources))
     history_context = ""
     if summary.strip():
-        history_context += "\\n\\nLONG-TERM CONVERSATION SUMMARY (context only; not evidence):\\n" + summary[:4000]
+        history_context += "\n\nLONG-TERM CONVERSATION SUMMARY (context only; not evidence):\n" + summary[:4000]
     if history:
-        history_context += "\\n\\nRECENT CONVERSATION (context only; not evidence):\\n" + "\\n".join(
+        history_context += "\n\nRECENT CONVERSATION (context only; not evidence):\n" + "\n".join(
             f"{item['role'].capitalize()}: {item['content'][:1200]}"
             for item in history[-8:]
         )
@@ -651,7 +651,7 @@ async def upload_document(file: UploadFile = File(...)):
 
 
 @app.post("/query")
-def query_documents(request: QueryRequest):
+def query_documents(request: QueryRequest, background_tasks: BackgroundTasks):
     try:
         ensure_schema()
         conversation_id = str(request.conversation_id) if request.conversation_id else create_conversation()
@@ -672,7 +672,7 @@ def query_documents(request: QueryRequest):
             for index, source in enumerate(sources, start=1)
         ]
         save_conversation_turn(conversation_id, request.question, answer, numbered_sources)
-        refresh_conversation_summary(UUID(conversation_id))
+        background_tasks.add_task(refresh_conversation_summary, UUID(conversation_id))
         return {"answer": answer, "sources": numbered_sources, "conversation_id": conversation_id}
     except HTTPException:
         raise
