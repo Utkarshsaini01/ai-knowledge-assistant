@@ -1,86 +1,426 @@
 {
-  "version": "1.2",
-  "description": "Expanded synthetic handbook corpus with direct, paraphrased, and harder terminology-sensitive retrieval queries, including similar-topic negative candidates. No real customer or company data.",
+  "version": "1.3",
+  "description": "Multi-chunk synthetic handbook corpus. Each document contains one answer-bearing core chunk and two cross-topic hard-negative chunks; queries are labelled at both document and chunk level.",
   "documents": [
     {
       "id": "leave-policy",
-      "text": "Employees receive 20 days of paid annual leave per calendar year. Leave requests should be submitted at least five business days in advance. Sick leave can be reported to the manager on the day of absence."
+      "text": "Employees receive 20 days of paid annual leave per calendar year. Leave requests should be submitted at least five business days in advance. Sick leave can be reported to the manager on the day of absence.",
+      "chunks": [
+        {
+          "id": "leave-policy::core",
+          "text": "Employees receive 20 days of paid annual leave per calendar year. Leave requests should be submitted at least five business days in advance. Sick leave can be reported to the manager on the day of absence.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "leave-policy::related-1",
+          "text": "Related operational policy excerpt: Business travel expenses must be submitted within 30 days of the trip. Receipts are required for individual expenses above 25 dollars. Personal purchases are not reimbursable.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "leave-policy::related-2",
+          "text": "Related operational policy excerpt: Remote employees should keep their calendar availability current and attend the weekly team sync. Company devices must use the approved VPN when accessing internal systems.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "security-policy",
-      "text": "All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control."
+      "text": "All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+      "chunks": [
+        {
+          "id": "security-policy::core",
+          "text": "All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "security-policy::related-1",
+          "text": "Related operational policy excerpt: Service API keys and database passwords must be rotated every 90 days. Suspected exposed credentials must be revoked immediately and replaced through the approved secrets manager.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "security-policy::related-2",
+          "text": "Related operational policy excerpt: Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "expense-policy",
-      "text": "Business travel expenses must be submitted within 30 days of the trip. Receipts are required for individual expenses above 25 dollars. Personal purchases are not reimbursable."
+      "text": "Business travel expenses must be submitted within 30 days of the trip. Receipts are required for individual expenses above 25 dollars. Personal purchases are not reimbursable.",
+      "chunks": [
+        {
+          "id": "expense-policy::core",
+          "text": "Business travel expenses must be submitted within 30 days of the trip. Receipts are required for individual expenses above 25 dollars. Personal purchases are not reimbursable.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "expense-policy::related-1",
+          "text": "Related operational policy excerpt: Employees receive 20 days of paid annual leave per calendar year. Leave requests should be submitted at least five business days in advance. Sick leave can be reported to the manager on the day of absence.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "expense-policy::related-2",
+          "text": "Related operational policy excerpt: Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "incident-response",
-      "text": "For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander."
+      "text": "For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+      "chunks": [
+        {
+          "id": "incident-response::core",
+          "text": "For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "incident-response::related-1",
+          "text": "Related operational policy excerpt: Severity-one incidents require on-call acknowledgement within five minutes. Severity-two incidents require acknowledgement within fifteen minutes. The incident commander assigns severity based on customer impact.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "incident-response::related-2",
+          "text": "Related operational policy excerpt: Customer support tickets that remain unresolved for more than four business hours should be escalated to the engineering on-call rotation with reproduction steps and request identifiers.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "remote-work",
-      "text": "Remote employees should keep their calendar availability current and attend the weekly team sync. Company devices must use the approved VPN when accessing internal systems."
+      "text": "Remote employees should keep their calendar availability current and attend the weekly team sync. Company devices must use the approved VPN when accessing internal systems.",
+      "chunks": [
+        {
+          "id": "remote-work::core",
+          "text": "Remote employees should keep their calendar availability current and attend the weekly team sync. Company devices must use the approved VPN when accessing internal systems.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "remote-work::related-1",
+          "text": "Related operational policy excerpt: All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "remote-work::related-2",
+          "text": "Related operational policy excerpt: New engineers receive repository access, a development environment guide, and a mentor during their first week. Access to production systems requires manager approval.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "api-guidelines",
-      "text": "Public REST APIs must use versioned paths, validate request payloads, return consistent error objects, and document rate limits. Breaking changes require a new API version."
+      "text": "Public REST APIs must use versioned paths, validate request payloads, return consistent error objects, and document rate limits. Breaking changes require a new API version.",
+      "chunks": [
+        {
+          "id": "api-guidelines::core",
+          "text": "Public REST APIs must use versioned paths, validate request payloads, return consistent error objects, and document rate limits. Breaking changes require a new API version.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "api-guidelines::related-1",
+          "text": "Related operational policy excerpt: The public API rate limit is 1000 requests per minute per client. Requests above the limit receive HTTP 429 and include a Retry-After response header.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "api-guidelines::related-2",
+          "text": "Related operational policy excerpt: The customer-facing API has a monthly availability service-level objective of 99.9 percent. The error budget is the remaining permitted unavailability within that monthly target.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "onboarding",
-      "text": "New engineers receive repository access, a development environment guide, and a mentor during their first week. Access to production systems requires manager approval."
+      "text": "New engineers receive repository access, a development environment guide, and a mentor during their first week. Access to production systems requires manager approval.",
+      "chunks": [
+        {
+          "id": "onboarding::core",
+          "text": "New engineers receive repository access, a development environment guide, and a mentor during their first week. Access to production systems requires manager approval.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "onboarding::related-1",
+          "text": "Related operational policy excerpt: Remote employees should keep their calendar availability current and attend the weekly team sync. Company devices must use the approved VPN when accessing internal systems.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "onboarding::related-2",
+          "text": "Related operational policy excerpt: Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "data-retention",
-      "text": "Application logs are retained for 30 days in the standard environment. Security audit logs are retained for 365 days and access is restricted to authorized security personnel."
+      "text": "Application logs are retained for 30 days in the standard environment. Security audit logs are retained for 365 days and access is restricted to authorized security personnel.",
+      "chunks": [
+        {
+          "id": "data-retention::core",
+          "text": "Application logs are retained for 30 days in the standard environment. Security audit logs are retained for 365 days and access is restricted to authorized security personnel.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "data-retention::related-1",
+          "text": "Related operational policy excerpt: Verified account deletion requests must be completed within 30 calendar days unless a legal hold applies. Deletion completion is recorded in the privacy audit log.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "data-retention::related-2",
+          "text": "Related operational policy excerpt: Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "support-escalation",
-      "text": "Customer support tickets that remain unresolved for more than four business hours should be escalated to the engineering on-call rotation with reproduction steps and request identifiers."
+      "text": "Customer support tickets that remain unresolved for more than four business hours should be escalated to the engineering on-call rotation with reproduction steps and request identifiers.",
+      "chunks": [
+        {
+          "id": "support-escalation::core",
+          "text": "Customer support tickets that remain unresolved for more than four business hours should be escalated to the engineering on-call rotation with reproduction steps and request identifiers.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "support-escalation::related-1",
+          "text": "Related operational policy excerpt: Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "support-escalation::related-2",
+          "text": "Related operational policy excerpt: For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "deployment-process",
-      "text": "Production deployments require passing CI checks, an approved pull request, and a rollback plan. Deployments should be monitored for error rate and latency after release."
+      "text": "Production deployments require passing CI checks, an approved pull request, and a rollback plan. Deployments should be monitored for error rate and latency after release.",
+      "chunks": [
+        {
+          "id": "deployment-process::core",
+          "text": "Production deployments require passing CI checks, an approved pull request, and a rollback plan. Deployments should be monitored for error rate and latency after release.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "deployment-process::related-1",
+          "text": "Related operational policy excerpt: The standard production deployment freeze runs from December 15 through January 2. Emergency security fixes may proceed with incident commander approval.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "deployment-process::related-2",
+          "text": "Related operational policy excerpt: All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "access-reviews",
-      "text": "Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review."
+      "text": "Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review.",
+      "chunks": [
+        {
+          "id": "access-reviews::core",
+          "text": "Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "access-reviews::related-1",
+          "text": "Related operational policy excerpt: All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "access-reviews::related-2",
+          "text": "Related operational policy excerpt: Service API keys and database passwords must be rotated every 90 days. Suspected exposed credentials must be revoked immediately and replaced through the approved secrets manager.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "secret-rotation",
-      "text": "Service API keys and database passwords must be rotated every 90 days. Suspected exposed credentials must be revoked immediately and replaced through the approved secrets manager."
+      "text": "Service API keys and database passwords must be rotated every 90 days. Suspected exposed credentials must be revoked immediately and replaced through the approved secrets manager.",
+      "chunks": [
+        {
+          "id": "secret-rotation::core",
+          "text": "Service API keys and database passwords must be rotated every 90 days. Suspected exposed credentials must be revoked immediately and replaced through the approved secrets manager.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "secret-rotation::related-1",
+          "text": "Related operational policy excerpt: All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "secret-rotation::related-2",
+          "text": "Related operational policy excerpt: Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "incident-severity-matrix",
-      "text": "Severity-one incidents require on-call acknowledgement within five minutes. Severity-two incidents require acknowledgement within fifteen minutes. The incident commander assigns severity based on customer impact."
+      "text": "Severity-one incidents require on-call acknowledgement within five minutes. Severity-two incidents require acknowledgement within fifteen minutes. The incident commander assigns severity based on customer impact.",
+      "chunks": [
+        {
+          "id": "incident-severity-matrix::core",
+          "text": "Severity-one incidents require on-call acknowledgement within five minutes. Severity-two incidents require acknowledgement within fifteen minutes. The incident commander assigns severity based on customer impact.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "incident-severity-matrix::related-1",
+          "text": "Related operational policy excerpt: For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "incident-severity-matrix::related-2",
+          "text": "Related operational policy excerpt: Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "postmortem-process",
-      "text": "A blameless post-incident review must be completed within two business days after a severity-one incident. The report records timeline, root causes, customer impact, and tracked corrective actions."
+      "text": "A blameless post-incident review must be completed within two business days after a severity-one incident. The report records timeline, root causes, customer impact, and tracked corrective actions.",
+      "chunks": [
+        {
+          "id": "postmortem-process::core",
+          "text": "A blameless post-incident review must be completed within two business days after a severity-one incident. The report records timeline, root causes, customer impact, and tracked corrective actions.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "postmortem-process::related-1",
+          "text": "Related operational policy excerpt: For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "postmortem-process::related-2",
+          "text": "Related operational policy excerpt: Production deployments require passing CI checks, an approved pull request, and a rollback plan. Deployments should be monitored for error rate and latency after release.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "service-slo",
-      "text": "The customer-facing API has a monthly availability service-level objective of 99.9 percent. The error budget is the remaining permitted unavailability within that monthly target."
+      "text": "The customer-facing API has a monthly availability service-level objective of 99.9 percent. The error budget is the remaining permitted unavailability within that monthly target.",
+      "chunks": [
+        {
+          "id": "service-slo::core",
+          "text": "The customer-facing API has a monthly availability service-level objective of 99.9 percent. The error budget is the remaining permitted unavailability within that monthly target.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "service-slo::related-1",
+          "text": "Related operational policy excerpt: The public API rate limit is 1000 requests per minute per client. Requests above the limit receive HTTP 429 and include a Retry-After response header.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "service-slo::related-2",
+          "text": "Related operational policy excerpt: Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "backup-recovery",
-      "text": "Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly."
+      "text": "Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly.",
+      "chunks": [
+        {
+          "id": "backup-recovery::core",
+          "text": "Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "backup-recovery::related-1",
+          "text": "Related operational policy excerpt: Application logs are retained for 30 days in the standard environment. Security audit logs are retained for 365 days and access is restricted to authorized security personnel.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "backup-recovery::related-2",
+          "text": "Related operational policy excerpt: Verified account deletion requests must be completed within 30 calendar days unless a legal hold applies. Deletion completion is recorded in the privacy audit log.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "privacy-deletion",
-      "text": "Verified account deletion requests must be completed within 30 calendar days unless a legal hold applies. Deletion completion is recorded in the privacy audit log."
+      "text": "Verified account deletion requests must be completed within 30 calendar days unless a legal hold applies. Deletion completion is recorded in the privacy audit log.",
+      "chunks": [
+        {
+          "id": "privacy-deletion::core",
+          "text": "Verified account deletion requests must be completed within 30 calendar days unless a legal hold applies. Deletion completion is recorded in the privacy audit log.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "privacy-deletion::related-1",
+          "text": "Related operational policy excerpt: Application logs are retained for 30 days in the standard environment. Security audit logs are retained for 365 days and access is restricted to authorized security personnel.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "privacy-deletion::related-2",
+          "text": "Related operational policy excerpt: Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "api-rate-limits",
-      "text": "The public API rate limit is 1000 requests per minute per client. Requests above the limit receive HTTP 429 and include a Retry-After response header."
+      "text": "The public API rate limit is 1000 requests per minute per client. Requests above the limit receive HTTP 429 and include a Retry-After response header.",
+      "chunks": [
+        {
+          "id": "api-rate-limits::core",
+          "text": "The public API rate limit is 1000 requests per minute per client. Requests above the limit receive HTTP 429 and include a Retry-After response header.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "api-rate-limits::related-1",
+          "text": "Related operational policy excerpt: Public REST APIs must use versioned paths, validate request payloads, return consistent error objects, and document rate limits. Breaking changes require a new API version.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "api-rate-limits::related-2",
+          "text": "Related operational policy excerpt: Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "deployment-freeze",
-      "text": "The standard production deployment freeze runs from December 15 through January 2. Emergency security fixes may proceed with incident commander approval."
+      "text": "The standard production deployment freeze runs from December 15 through January 2. Emergency security fixes may proceed with incident commander approval.",
+      "chunks": [
+        {
+          "id": "deployment-freeze::core",
+          "text": "The standard production deployment freeze runs from December 15 through January 2. Emergency security fixes may proceed with incident commander approval.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "deployment-freeze::related-1",
+          "text": "Related operational policy excerpt: Production deployments require passing CI checks, an approved pull request, and a rollback plan. Deployments should be monitored for error rate and latency after release.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "deployment-freeze::related-2",
+          "text": "Related operational policy excerpt: For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+          "kind": "hard-negative"
+        }
+      ]
     },
     {
       "id": "customer-support-sla",
-      "text": "Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times."
+      "text": "Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+      "chunks": [
+        {
+          "id": "customer-support-sla::core",
+          "text": "Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+          "kind": "answer-bearing"
+        },
+        {
+          "id": "customer-support-sla::related-1",
+          "text": "Related operational policy excerpt: Customer support tickets that remain unresolved for more than four business hours should be escalated to the engineering on-call rotation with reproduction steps and request identifiers.",
+          "kind": "hard-negative"
+        },
+        {
+          "id": "customer-support-sla::related-2",
+          "text": "Related operational policy excerpt: Severity-one incidents require on-call acknowledgement within five minutes. Severity-two incidents require acknowledgement within fifteen minutes. The incident commander assigns severity based on customer impact.",
+          "kind": "hard-negative"
+        }
+      ]
     }
   ],
   "queries": [
@@ -88,264 +428,396 @@
       "question": "How many paid annual leave days do employees receive?",
       "relevant_document_ids": [
         "leave-policy"
+      ],
+      "relevant_chunk_ids": [
+        "leave-policy::core"
       ]
     },
     {
       "question": "When should someone submit a leave request?",
       "relevant_document_ids": [
         "leave-policy"
+      ],
+      "relevant_chunk_ids": [
+        "leave-policy::core"
       ]
     },
     {
       "question": "What is required to secure company accounts?",
       "relevant_document_ids": [
         "security-policy"
+      ],
+      "relevant_chunk_ids": [
+        "security-policy::core"
       ]
     },
     {
       "question": "Where should production credentials be stored?",
       "relevant_document_ids": [
         "security-policy"
+      ],
+      "relevant_chunk_ids": [
+        "security-policy::core"
       ]
     },
     {
       "question": "How long do employees have to submit travel expenses?",
       "relevant_document_ids": [
         "expense-policy"
+      ],
+      "relevant_chunk_ids": [
+        "expense-policy::core"
       ]
     },
     {
       "question": "What is the response time for a severity one incident alert?",
       "relevant_document_ids": [
         "incident-response"
+      ],
+      "relevant_chunk_ids": [
+        "incident-response::core"
       ]
     },
     {
       "question": "What should remote employees use to access internal systems?",
       "relevant_document_ids": [
         "remote-work"
+      ],
+      "relevant_chunk_ids": [
+        "remote-work::core"
       ]
     },
     {
       "question": "How should public REST APIs handle breaking changes?",
       "relevant_document_ids": [
         "api-guidelines"
+      ],
+      "relevant_chunk_ids": [
+        "api-guidelines::core"
       ]
     },
     {
       "question": "What support is provided to new engineers in their first week?",
       "relevant_document_ids": [
         "onboarding"
+      ],
+      "relevant_chunk_ids": [
+        "onboarding::core"
       ]
     },
     {
       "question": "How long are security audit logs retained?",
       "relevant_document_ids": [
         "data-retention"
+      ],
+      "relevant_chunk_ids": [
+        "data-retention::core"
       ]
     },
     {
       "question": "When should a customer support ticket be escalated to engineering?",
       "relevant_document_ids": [
         "support-escalation"
+      ],
+      "relevant_chunk_ids": [
+        "support-escalation::core"
       ]
     },
     {
       "question": "What must be in place before a production deployment?",
       "relevant_document_ids": [
         "deployment-process"
+      ],
+      "relevant_chunk_ids": [
+        "deployment-process::core"
       ]
     },
     {
       "question": "What's the yearly paid vacation allowance?",
       "relevant_document_ids": [
         "leave-policy"
+      ],
+      "relevant_chunk_ids": [
+        "leave-policy::core"
       ]
     },
     {
       "question": "How far ahead must I request time off?",
       "relevant_document_ids": [
         "leave-policy"
+      ],
+      "relevant_chunk_ids": [
+        "leave-policy::core"
       ]
     },
     {
       "question": "Which login protection must staff turn on?",
       "relevant_document_ids": [
         "security-policy"
+      ],
+      "relevant_chunk_ids": [
+        "security-policy::core"
       ]
     },
     {
       "question": "Can I put production passwords in a Git repository?",
       "relevant_document_ids": [
         "security-policy"
+      ],
+      "relevant_chunk_ids": [
+        "security-policy::core"
       ]
     },
     {
       "question": "What is the deadline for filing business trip costs?",
       "relevant_document_ids": [
         "expense-policy"
+      ],
+      "relevant_chunk_ids": [
+        "expense-policy::core"
       ]
     },
     {
       "question": "What actions are expected after a P1 production alert?",
       "relevant_document_ids": [
         "incident-response"
+      ],
+      "relevant_chunk_ids": [
+        "incident-response::core"
       ]
     },
     {
       "question": "Which network protection is needed for internal access from home?",
       "relevant_document_ids": [
         "remote-work"
+      ],
+      "relevant_chunk_ids": [
+        "remote-work::core"
       ]
     },
     {
       "question": "What API versioning rule applies to breaking changes?",
       "relevant_document_ids": [
         "api-guidelines"
+      ],
+      "relevant_chunk_ids": [
+        "api-guidelines::core"
       ]
     },
     {
       "question": "What does a new developer get during onboarding?",
       "relevant_document_ids": [
         "onboarding"
+      ],
+      "relevant_chunk_ids": [
+        "onboarding::core"
       ]
     },
     {
       "question": "What is the retention period for audit events?",
       "relevant_document_ids": [
         "data-retention"
+      ],
+      "relevant_chunk_ids": [
+        "data-retention::core"
       ]
     },
     {
       "question": "What information should accompany an escalated support issue?",
       "relevant_document_ids": [
         "support-escalation"
+      ],
+      "relevant_chunk_ids": [
+        "support-escalation::core"
       ]
     },
     {
       "question": "What safeguards are needed before releasing to production?",
       "relevant_document_ids": [
         "deployment-process"
+      ],
+      "relevant_chunk_ids": [
+        "deployment-process::core"
       ]
     },
     {
       "question": "How often do owners need to re-certify elevated production permissions?",
       "relevant_document_ids": [
         "access-reviews"
+      ],
+      "relevant_chunk_ids": [
+        "access-reviews::core"
       ]
     },
     {
       "question": "What is the deadline to remove unused privileged access after an audit?",
       "relevant_document_ids": [
         "access-reviews"
+      ],
+      "relevant_chunk_ids": [
+        "access-reviews::core"
       ]
     },
     {
       "question": "How frequently must service credentials be changed?",
       "relevant_document_ids": [
         "secret-rotation"
+      ],
+      "relevant_chunk_ids": [
+        "secret-rotation::core"
       ]
     },
     {
       "question": "What should happen immediately if a service token leaks?",
       "relevant_document_ids": [
         "secret-rotation"
+      ],
+      "relevant_chunk_ids": [
+        "secret-rotation::core"
       ]
     },
     {
       "question": "What is the acknowledgement SLA for a Sev2 alert?",
       "relevant_document_ids": [
         "incident-severity-matrix"
+      ],
+      "relevant_chunk_ids": [
+        "incident-severity-matrix::core"
       ]
     },
     {
       "question": "Who decides whether a production incident is severity one or two?",
       "relevant_document_ids": [
         "incident-severity-matrix"
+      ],
+      "relevant_chunk_ids": [
+        "incident-severity-matrix::core"
       ]
     },
     {
       "question": "How soon must the blameless review be published after a P1 outage?",
       "relevant_document_ids": [
         "postmortem-process"
+      ],
+      "relevant_chunk_ids": [
+        "postmortem-process::core"
       ]
     },
     {
       "question": "Which details belong in the incident retrospective?",
       "relevant_document_ids": [
         "postmortem-process"
+      ],
+      "relevant_chunk_ids": [
+        "postmortem-process::core"
       ]
     },
     {
       "question": "What monthly uptime objective applies to the customer API?",
       "relevant_document_ids": [
         "service-slo"
+      ],
+      "relevant_chunk_ids": [
+        "service-slo::core"
       ]
     },
     {
       "question": "How is the remaining availability allowance measured?",
       "relevant_document_ids": [
         "service-slo"
+      ],
+      "relevant_chunk_ids": [
+        "service-slo::core"
       ]
     },
     {
       "question": "How often are database incrementals taken, and for how long are backups kept?",
       "relevant_document_ids": [
         "backup-recovery"
+      ],
+      "relevant_chunk_ids": [
+        "backup-recovery::core"
       ]
     },
     {
       "question": "When do we test restoring production database backups?",
       "relevant_document_ids": [
         "backup-recovery"
+      ],
+      "relevant_chunk_ids": [
+        "backup-recovery::core"
       ]
     },
     {
       "question": "What is the maximum time to fulfill a verified privacy erasure request?",
       "relevant_document_ids": [
         "privacy-deletion"
+      ],
+      "relevant_chunk_ids": [
+        "privacy-deletion::core"
       ]
     },
     {
       "question": "Can an account be retained after a deletion request?",
       "relevant_document_ids": [
         "privacy-deletion"
+      ],
+      "relevant_chunk_ids": [
+        "privacy-deletion::core"
       ]
     },
     {
       "question": "Which status code and header are returned when a client is throttled?",
       "relevant_document_ids": [
         "api-rate-limits"
+      ],
+      "relevant_chunk_ids": [
+        "api-rate-limits::core"
       ]
     },
     {
       "question": "What is the per-client request quota over a 60-second window?",
       "relevant_document_ids": [
         "api-rate-limits"
+      ],
+      "relevant_chunk_ids": [
+        "api-rate-limits::core"
       ]
     },
     {
       "question": "During which dates are routine production releases paused?",
       "relevant_document_ids": [
         "deployment-freeze"
+      ],
+      "relevant_chunk_ids": [
+        "deployment-freeze::core"
       ]
     },
     {
       "question": "Who can authorize a security hotfix during the year-end freeze?",
       "relevant_document_ids": [
         "deployment-freeze"
+      ],
+      "relevant_chunk_ids": [
+        "deployment-freeze::core"
       ]
     },
     {
       "question": "What is the customer-facing first-response target for a P1 support case?",
       "relevant_document_ids": [
         "customer-support-sla"
+      ],
+      "relevant_chunk_ids": [
+        "customer-support-sla::core"
       ]
     },
     {
       "question": "How quickly should support respond to a P2 ticket?",
       "relevant_document_ids": [
         "customer-support-sla"
+      ],
+      "relevant_chunk_ids": [
+        "customer-support-sla::core"
       ]
     }
   ]
