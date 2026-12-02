@@ -8,7 +8,7 @@ FastAPI
     |-- PDF/TXT extraction (PyPDF)
     |-- overlapping text chunking
     |-- local sentence-transformer embeddings (384 dimensions)
-    |-- pgvector cosine-similarity top-k retrieval
+    |-- Hybrid retrieval: pgvector cosine-similarity + PostgreSQL English full-text search, fused with reciprocal rank fusion (RRF)
     |-- Ollama grounded answer generation
     |
     v
