@@ -11,6 +11,7 @@ on:
     paths:
       - "backend/**"
       - "frontend/**"
+      - "benchmarks/**"
       - ".github/workflows/tests.yml"
   workflow_dispatch:
 
