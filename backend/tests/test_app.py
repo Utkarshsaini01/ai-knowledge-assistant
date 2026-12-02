@@ -507,7 +507,7 @@ def test_refresh_conversation_summary_updates_older_turns(monkeypatch):
     assert "Conversation message 5" not in prompts[0]
     update_sql, update_params = connection.fake_cursor.executed[-1]
     assert "summarized_through_message_id" in update_sql
-    assert update_params[0] == "Updated durable conversation memory."
+    assert update_params[0] == "• Updated durable conversation memory."
     assert update_params[1] == 4
 
 
