@@ -17,7 +17,7 @@ def test_user_only_transcript_excludes_assistant_suggestions():
 def test_secret_sanitizer_removes_secret_mentions_and_keeps_general_preference():
     summary = (
         "Stored admin password is not to be stored in memory.\n"
-        "Admin password should not be stored in memory.\\n"
+        "Admin password should not be stored in memory.\n"
         "User wants a local demo."
     )
     safe = sanitize_memory_summary(
