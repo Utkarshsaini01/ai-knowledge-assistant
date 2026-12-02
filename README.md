@@ -1,64 +1,51 @@
-# AI Knowledge Assistant
+# Atlas — AI Knowledge Assistant
 
-A local-first Retrieval-Augmented Generation (RAG) assistant for asking questions over your documents, with source citations and reproducible evaluation.
+A local-first Retrieval-Augmented Generation (RAG) application for asking questions over PDFs and text files, with grounded answers and source citations.
 
-## MVP goals
-- Upload PDF and TXT files
-- Extract text and split it into overlapping chunks
-- Generate local embeddings
-- Retrieve relevant chunks with vector similarity
-- Generate grounded answers through a swappable LLM adapter
-- Return document and page references with answers
-- Measure retrieval quality and query latency with a labelled benchmark set
+## MVP features
+- FastAPI document upload and query APIs
+- PDF and UTF-8 TXT extraction
+- Overlapping chunking with page metadata
+- Local sentence-transformer embeddings (384 dimensions)
+- PostgreSQL + pgvector cosine-similarity retrieval
+- Local LLM generation through Ollama
+- Source references returned with answers
+- React chat UI with document library
+- Pytest tests and GitHub Actions CI
 
-## Stack
-- **API:** Python, FastAPI, Pydantic
-- **UI:** React, Vite, Tailwind CSS (coming next)
-- **Storage:** PostgreSQL + pgvector
-- **Embeddings:** sentence-transformers (local)
-- **Inference:** Ollama locally; optional hosted provider adapter
-- **Tests:** Pytest, HTTPX
-- **Local environment:** Docker Compose
+## Run locally
+Requirements: Python 3.11+, Node.js 18+, Docker and Ollama.
 
-## Quick start
-Requirements: Python 3.11+ and Docker (only needed for PostgreSQL).
+1. Start PostgreSQL: `docker compose up -d db`
+2. Install Ollama and pull a small model: `ollama pull llama3.2:1b`
+3. Backend:
+   ```bash
+   cd backend
+   python -m venv .venv && source .venv/bin/activate
+   pip install -r requirements.txt
+   uvicorn app.main:app --reload
+   ```
+4. Frontend (new terminal):
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+5. Open http://localhost:5173. API docs: http://localhost:8000/docs.
 
-```bash
-git clone https://github.com/Utkarshsaini01/ai-knowledge-assistant.git
-cd ai-knowledge-assistant
-python -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
-uvicorn app.main:app --app-dir backend --reload
-```
+The embedding model downloads on first upload and may take time initially.
 
-Open http://localhost:8000/docs.
+## API
+- `GET /health` — liveness check
+- `GET /documents` — list indexed documents
+- `POST /documents` — multipart PDF/TXT upload
+- `POST /query` — retrieve relevant chunks and generate an answer
 
-Run tests:
-```bash
-cd backend
-pytest
-```
+## Cost safety
+No AWS resources or paid APIs are required for local development. Embeddings and inference run locally. Use synthetic or public documents for demos.
 
-## Cost and security
-- No AWS resources are created or required.
-- The initial MVP is designed for local development.
-- No paid LLM API is required for initial ingestion/retrieval work.
-- Never commit API keys, database passwords, private documents, or `.env` files.
-- Use synthetic or public documents for demos and evaluation.
-
-## Project status
-This repository is an actively developed MVP. Features are marked complete only after implementation and tests are added. Benchmark numbers will be published with the dataset and command used to reproduce them; no unmeasured performance claims are made.
-
-## Roadmap
-- [x] Initial FastAPI skeleton and health endpoint
-- [x] Pytest smoke test
-- [ ] PDF/TXT ingestion
-- [ ] Chunking and metadata persistence
-- [ ] Embedding generation
-- [ ] pgvector retrieval
-- [ ] Grounded answer generation
-- [ ] Source citations
-- [ ] Labelled retrieval benchmark
-- [ ] Query latency and cost report
-- [ ] React user interface
+## Limitations
+- Scanned/image-only PDFs need OCR (not included).
+- Ollama must be running for answer generation.
+- No authentication or multi-tenant isolation; do not expose this MVP publicly with private documents.
+- Resume metrics will be added only after reproducible benchmark runs.

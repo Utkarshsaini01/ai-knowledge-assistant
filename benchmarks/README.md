@@ -1,12 +1,10 @@
-# Benchmarks
+# Benchmark plan
 
-All reported metrics must be reproducible from a committed script, dataset version and configuration.
+Do not publish resume metrics until the benchmark runner has been executed and results are reproducible.
 
-Planned measurements:
+- **Recall@5:** labelled queries with a relevant chunk in the top five / total labelled queries.
+- **Answer correctness:** manually review generated answers against expected answers and citation support.
+- **Latency:** report warm and cold P50/P95 separately; split embedding, retrieval and generation.
+- **Cost:** local inference has no per-token API charge; record model and hardware configuration.
 
-- **Recall@5:** share of labelled queries whose relevant document/chunk appears in the top five retrieved results.
-- **Answer correctness:** manually reviewed comparison against expected answers.
-- **P50/P95 latency:** measured separately for retrieval and end-to-end query execution.
-- **Token usage/cost:** recorded only for hosted inference providers that return usage metadata.
-
-Do not add unmeasured performance claims to the README or resume.
+A fixed labelled dataset and benchmark runner are the next evaluation milestone.
