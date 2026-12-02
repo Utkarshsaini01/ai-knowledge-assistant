@@ -197,7 +197,7 @@ HYBRID_RETRIEVAL_SQL = """
         FROM semantic_candidates s
         FULL OUTER JOIN keyword_candidates k ON k.id = s.id
     )
-    SELECT d.id, d.filename, c.page_number, c.content,
+    SELECT c.id AS chunk_id, d.id, d.filename, c.page_number, c.content,
         COALESCE(f.similarity, 0) AS similarity,
         f.retrieval_score,
         CASE
@@ -230,13 +230,14 @@ def retrieve_with_cursor(cur, vector: list[float], question: str, top_k: int) ->
     rows = cur.fetchall()
     return [
         {
-            "document_id": str(row[0]),
-            "filename": row[1],
-            "page": row[2],
-            "snippet": row[3],
-            "similarity": float(row[4]),
-            "retrieval_score": float(row[5]),
-            "retrieval_method": row[6],
+            "chunk_id": int(row[0]),
+            "document_id": str(row[1]),
+            "filename": row[2],
+            "page": row[3],
+            "snippet": row[4],
+            "similarity": float(row[5]),
+            "retrieval_score": float(row[6]),
+            "retrieval_method": row[7],
         }
         for row in rows
     ]
