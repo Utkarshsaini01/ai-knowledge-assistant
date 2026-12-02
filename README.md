@@ -1,5 +1,9 @@
 # Atlas — AI Knowledge Assistant
 
+![Project checks](https://github.com/Utkarshsaini01/ai-knowledge-assistant/actions/workflows/tests.yml/badge.svg?branch=main)
+
+[Architecture](docs/architecture.md) · [Demo walkthrough](docs/demo.md)
+
 A local-first Retrieval-Augmented Generation (RAG) application for asking questions over PDFs and text files, with grounded answers and source citations.
 
 ## MVP features
