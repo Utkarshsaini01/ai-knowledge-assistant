@@ -157,75 +157,76 @@ def reciprocal_rank_fusion(
     )
 
 
-def retrieve(vector: list[float], top_k: int) -> list[dict]:
-    """Retrieve with semantic and PostgreSQL full-text candidates, fused via RRF."""
-    candidate_limit = max(20, top_k * 4)
-    query = """
-        WITH semantic_candidates AS (
-            SELECT ranked.id, ranked.similarity,
-                ROW_NUMBER() OVER (ORDER BY ranked.distance, ranked.id) AS semantic_rank
-            FROM (
-                SELECT c.id,
-                    c.embedding <=> %s AS distance,
-                    1 - (c.embedding <=> %s) AS similarity
-                FROM document_chunks c
-            ) AS ranked
-            ORDER BY ranked.distance, ranked.id
-            LIMIT %s
-        ),
-        keyword_candidates AS (
-            SELECT ranked.id,
-                ROW_NUMBER() OVER (ORDER BY ranked.keyword_score DESC, ranked.id) AS keyword_rank
-            FROM (
-                SELECT c.id,
-                    ts_rank_cd(
-                        to_tsvector('english', c.content),
-                        websearch_to_tsquery('english', %s)
-                    ) AS keyword_score
-                FROM document_chunks c
-                WHERE to_tsvector('english', c.content)
-                    @@ websearch_to_tsquery('english', %s)
-            ) AS ranked
-            ORDER BY ranked.keyword_score DESC, ranked.id
-            LIMIT %s
-        ),
-        fused_candidates AS (
-            SELECT
-                COALESCE(s.id, k.id) AS chunk_id,
-                s.similarity,
-                s.semantic_rank,
-                k.keyword_rank,
-                COALESCE(1.0 / (60 + s.semantic_rank), 0)
-                    + COALESCE(1.0 / (60 + k.keyword_rank), 0) AS retrieval_score
-            FROM semantic_candidates s
-            FULL OUTER JOIN keyword_candidates k ON k.id = s.id
-        )
-        SELECT d.id, d.filename, c.page_number, c.content,
-            COALESCE(f.similarity, 0) AS similarity,
-            f.retrieval_score,
-            CASE
-                WHEN f.semantic_rank IS NOT NULL AND f.keyword_rank IS NOT NULL THEN 'hybrid'
-                WHEN f.keyword_rank IS NOT NULL THEN 'keyword'
-                ELSE 'semantic'
-            END AS retrieval_method
-        FROM fused_candidates f
-        JOIN document_chunks c ON c.id = f.chunk_id
-        JOIN documents d ON d.id = c.document_id
-        ORDER BY f.retrieval_score DESC, c.id
+HYBRID_RETRIEVAL_SQL = """
+    WITH semantic_candidates AS (
+        SELECT ranked.id, ranked.similarity,
+            ROW_NUMBER() OVER (ORDER BY ranked.distance, ranked.id) AS semantic_rank
+        FROM (
+            SELECT c.id,
+                c.embedding <=> %s AS distance,
+                1 - (c.embedding <=> %s) AS similarity
+            FROM document_chunks c
+        ) AS ranked
+        ORDER BY ranked.distance, ranked.id
         LIMIT %s
-    """
+    ),
+    keyword_candidates AS (
+        SELECT ranked.id,
+            ROW_NUMBER() OVER (ORDER BY ranked.keyword_score DESC, ranked.id) AS keyword_rank
+        FROM (
+            SELECT c.id,
+                ts_rank_cd(
+                    to_tsvector('english', c.content),
+                    websearch_to_tsquery('english', %s)
+                ) AS keyword_score
+            FROM document_chunks c
+            WHERE to_tsvector('english', c.content)
+                @@ websearch_to_tsquery('english', %s)
+        ) AS ranked
+        ORDER BY ranked.keyword_score DESC, ranked.id
+        LIMIT %s
+    ),
+    fused_candidates AS (
+        SELECT
+            COALESCE(s.id, k.id) AS chunk_id,
+            s.similarity,
+            s.semantic_rank,
+            k.keyword_rank,
+            COALESCE(1.0 / (60 + s.semantic_rank), 0)
+                + COALESCE(1.0 / (60 + k.keyword_rank), 0) AS retrieval_score
+        FROM semantic_candidates s
+        FULL OUTER JOIN keyword_candidates k ON k.id = s.id
+    )
+    SELECT d.id, d.filename, c.page_number, c.content,
+        COALESCE(f.similarity, 0) AS similarity,
+        f.retrieval_score,
+        CASE
+            WHEN f.semantic_rank IS NOT NULL AND f.keyword_rank IS NOT NULL THEN 'hybrid'
+            WHEN f.keyword_rank IS NOT NULL THEN 'keyword'
+            ELSE 'semantic'
+        END AS retrieval_method
+    FROM fused_candidates f
+    JOIN document_chunks c ON c.id = f.chunk_id
+    JOIN documents d ON d.id = c.document_id
+    ORDER BY f.retrieval_score DESC, c.id
+    LIMIT %s
+"""
+
+
+def retrieve_with_cursor(cur, vector: list[float], question: str, top_k: int) -> list[dict]:
+    """Run the production hybrid SQL on an existing database cursor."""
+    candidate_limit = max(20, top_k * 4)
     params = (
         Vector(vector),
         Vector(vector),
         candidate_limit,
-        query,
-        query,
+        question,
+        question,
         candidate_limit,
         top_k,
     )
-    with db() as conn, conn.cursor() as cur:
-        cur.execute(query, params)
-        rows = cur.fetchall()
+    cur.execute(HYBRID_RETRIEVAL_SQL, params)
+    rows = cur.fetchall()
     return [
         {
             "document_id": str(row[0]),
@@ -240,6 +241,10 @@ def retrieve(vector: list[float], top_k: int) -> list[dict]:
     ]
 
 
+def retrieve(vector: list[float], top_k: int, question: str = "") -> list[dict]:
+    """Retrieve with semantic and PostgreSQL full-text candidates, fused via RRF."""
+    with db() as conn, conn.cursor() as cur:
+        return retrieve_with_cursor(cur, vector, question, top_k)
 def ensure_source_citations(answer: str, sources: list[dict]) -> str:
     """Ensure generated answers expose only citations from retrieved sources."""
     import re
@@ -340,7 +345,7 @@ def query_documents(request: QueryRequest):
     try:
         ensure_schema()
         vector = embed([request.question])[0]
-        sources = retrieve(vector, request.top_k)
+        sources = retrieve(vector, request.top_k, request.question)
         answer = answer_with_ollama(request.question, sources)
         numbered_sources = [
             {**source, "source_id": index}
