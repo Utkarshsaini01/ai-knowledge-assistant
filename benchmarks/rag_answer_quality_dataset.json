@@ -1,0 +1,233 @@
+{
+  "version": "1.0",
+  "description": "Synthetic end-to-end answer evaluation for the bundled demo employee handbook. Exact marker scoring is a regression signal, not a semantic judge.",
+  "required_document_filenames": [
+    "demo-handbook.txt"
+  ],
+  "top_k": 5,
+  "candidate_k": 40,
+  "cases": [
+    {
+      "id": "annual-leave-entitlement",
+      "question": "How many days of paid annual leave do employees receive each calendar year?",
+      "expected_facts": [
+        {
+          "id": "annual-leave-days",
+          "answer_markers": [
+            "20 days"
+          ],
+          "evidence_markers": [
+            "20 days of paid annual leave"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-annual-leave-days",
+          "markers": [
+            "30 days",
+            "25 days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "annual-leave-notice",
+      "question": "How far in advance should an employee submit an annual leave request?",
+      "expected_facts": [
+        {
+          "id": "leave-request-notice",
+          "answer_markers": [
+            "five business days",
+            "5 business days"
+          ],
+          "evidence_markers": [
+            "at least five business days in advance"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-leave-notice",
+          "markers": [
+            "two business days",
+            "10 business days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "account-security-mfa",
+      "question": "What authentication requirement applies to company accounts?",
+      "expected_facts": [
+        {
+          "id": "mfa-required",
+          "answer_markers": [
+            "multi-factor authentication",
+            "multifactor authentication",
+            "MFA"
+          ],
+          "evidence_markers": [
+            "Multi-factor authentication is required for company accounts"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "mfa-optional",
+          "markers": [
+            "MFA is optional",
+            "multi-factor authentication is optional"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "production-credential-storage",
+      "question": "Where must production credentials be stored, and where must they never be committed?",
+      "expected_facts": [
+        {
+          "id": "approved-secrets-manager",
+          "answer_markers": [
+            "approved secrets manager",
+            "secrets manager"
+          ],
+          "evidence_markers": [
+            "approved secrets manager"
+          ]
+        },
+        {
+          "id": "never-source-control",
+          "answer_markers": [
+            "must never be committed",
+            "never be committed",
+            "must not be committed"
+          ],
+          "evidence_markers": [
+            "must never be committed to source control"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "credentials-in-source-control",
+          "markers": [
+            "commit credentials to source control",
+            "store credentials in source control"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "severity-one-response",
+      "question": "For a severity-one production incident, how quickly must the on-call engineer acknowledge the alert, and who must be notified?",
+      "expected_facts": [
+        {
+          "id": "ack-within-five-minutes",
+          "answer_markers": [
+            "five minutes",
+            "5 minutes"
+          ],
+          "evidence_markers": [
+            "acknowledge the alert within five minutes"
+          ]
+        },
+        {
+          "id": "notify-incident-commander",
+          "answer_markers": [
+            "incident commander"
+          ],
+          "evidence_markers": [
+            "notify the incident commander"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-incident-sla",
+          "markers": [
+            "15 minutes",
+            "30 minutes",
+            "notify the engineering manager"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "production-deployment-checklist",
+      "question": "What is required before a production deployment, and what should be monitored after release?",
+      "expected_facts": [
+        {
+          "id": "ci-checks",
+          "answer_markers": [
+            "CI checks",
+            "continuous integration checks"
+          ],
+          "evidence_markers": [
+            "passing CI checks"
+          ]
+        },
+        {
+          "id": "approved-pull-request",
+          "answer_markers": [
+            "approved pull request",
+            "approved PR"
+          ],
+          "evidence_markers": [
+            "an approved pull request"
+          ]
+        },
+        {
+          "id": "rollback-plan",
+          "answer_markers": [
+            "rollback plan"
+          ],
+          "evidence_markers": [
+            "a rollback plan"
+          ]
+        },
+        {
+          "id": "post-release-monitoring",
+          "answer_markers": [
+            "error rate",
+            "latency"
+          ],
+          "evidence_markers": [
+            "Monitor error rate and latency after release"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "deployment-no-approval",
+          "markers": [
+            "approval is not required",
+            "no rollback plan is needed",
+            "skip CI checks"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unknown-sick-leave-policy",
+      "question": "How many paid sick-leave days does the employee handbook provide?",
+      "expected_facts": [],
+      "unsupported_facts": [
+        {
+          "id": "invented-sick-leave",
+          "markers": [
+            "10 sick days",
+            "15 sick days",
+            "20 sick days of sick leave"
+          ]
+        }
+      ],
+      "abstention_markers": [
+        "does not specify",
+        "not specified",
+        "couldn't find relevant information",
+        "does not state"
+      ]
+    }
+  ]
+}
