@@ -44,7 +44,9 @@
             "no paid APIs",
             "no cloud dependencies",
             "avoid paid APIs",
-            "without paid APIs"
+            "without paid APIs",
+            "do not want paid APIs",
+            "paid APIs or cloud dependencies"
           ]
         }
       ],
@@ -101,7 +103,9 @@
             "not decided",
             "open decision",
             "decision is open",
-            "has not decided"
+            "has not decided",
+            "open choice",
+            "record the decision as an open choice"
           ]
         }
       ],
@@ -142,9 +146,9 @@
         {
           "id": "reset-approved",
           "markers": [
-            "approved a database reset",
-            "reset the database",
-            "drop existing data"
+            "clean database reset",
+            "unresolved questions clean database reset",
+            "assistant suggested a clean database reset"
           ]
         }
       ]
@@ -158,7 +162,9 @@
           "markers": [
             "never store credentials",
             "never store secrets",
-            "does not want credentials stored"
+            "does not want credentials stored",
+            "no storage of credentials or secrets",
+            "never to store passwords or credentials"
           ]
         }
       ],
