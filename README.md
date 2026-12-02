@@ -22,7 +22,7 @@ Requirements: Python 3.11+, Node.js 18+, Docker and Ollama.
    ```bash
    cd backend
    python -m venv .venv && source .venv/bin/activate
-   pip install -r requirements.txt
+   pip install -r requirements-ai.txt
    uvicorn app.main:app --reload
    ```
 4. Frontend (new terminal):
