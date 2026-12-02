@@ -1,0 +1,11 @@
+DEMO ENGINEERING RUNBOOK
+
+Service objectives: The customer-facing API has a monthly availability target of 99.9%. The latency objective is to keep 95th-percentile response time below 300 milliseconds.
+
+On-call escalation: The primary on-call engineer owns initial triage. If an incident remains unresolved for 15 minutes, the primary must page the secondary on-call engineer. The incident commander coordinates cross-team response.
+
+Release process: Production releases are permitted Monday through Thursday between 10:00 and 16:00 UTC. Releases are paused during the final two business days of each month.
+
+Rollback trigger: Roll back a release when the error rate remains above 5% for five consecutive minutes after deployment. The release owner must record the rollback decision and outcome in the deployment log.
+
+Backups: Database backups run every six hours. The platform team verifies a sample restore once per month.
