@@ -1,3 +1,4 @@
+import logging
 import os
 from contextlib import contextmanager
 from io import BytesIO
@@ -11,6 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from pgvector.psycopg import register_vector
 from pypdf import PdfReader
+
+logger = logging.getLogger("uvicorn.error")
 
 APP_NAME = "AI Knowledge Assistant"
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/knowledge_assistant").replace("postgresql+psycopg://", "postgresql://")
@@ -206,6 +209,8 @@ def query_documents(request: QueryRequest):
         answer = answer_with_ollama(request.question, sources)
         return {"answer": answer, "sources": sources}
     except RuntimeError as exc:
+        logger.exception("Query generation failed")
         raise HTTPException(503, str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(503, "Query failed. Check PostgreSQL and local model configuration.") from exc
+        logger.exception("Unexpected query pipeline failure")
+        raise HTTPException(503, "Query failed. Check backend logs for the underlying error.") from exc
