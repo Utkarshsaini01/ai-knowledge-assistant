@@ -729,7 +729,7 @@ def _unsupported_relation_abstention(question: str, sources: list[dict]) -> str 
     left_text = " ".join(left.split()).strip(" ,?")
     right_text = " ".join(right.split()).strip(" .?")
     relation_text = "part of" if relation.group(1).casefold() in {"as part of", "part of"} else relation.group(1)
-    return f"The provided documents do not specify whether {left_text} is {relation_text} {right_text}."
+    return f"The handbook does not specify whether {left_text} is {relation_text} {right_text}."
 
 
 def _answer_omits_enumerated_requirements(
