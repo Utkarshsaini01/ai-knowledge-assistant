@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from pgvector.psycopg import register_vector
 from pypdf import PdfReader
-from app.memory_safety import sanitize_memory_summary
+from app.memory_safety import merge_explicit_user_facts, sanitize_memory_summary
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -463,7 +463,7 @@ def refresh_conversation_summary(conversation_id: UUID) -> bool:
         )
         response.raise_for_status()
         updated_summary = response.json().get("response", "").strip()
-        updated_summary = sanitize_memory_summary(updated_summary, user_messages)
+        updated_summary = merge_explicit_user_facts(updated_summary, user_messages)
         if not updated_summary:
             return False
 
