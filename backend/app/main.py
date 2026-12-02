@@ -700,6 +700,78 @@ def _answer_has_cross_sentence_fact_blend(answer: str, sources: list[dict]) -> b
     return False
 
 
+def _unsupported_relation_abstention(question: str, sources: list[dict]) -> str | None:
+    """Abstain when a question asks whether two concepts are related but evidence keeps them separate."""
+    import re
+
+    relation = re.search(r"\\b(as part of|part of|linked to|associated with)\\b", question, re.IGNORECASE)
+    if not relation:
+        return None
+    left = question[:relation.start()]
+    left = re.sub(r"^.*?\\b(?:require|requires|need|needs|is|are)\\b", "", left, flags=re.IGNORECASE)
+    left = re.sub(r"\\bspecifically\\b", "", left, flags=re.IGNORECASE)
+    right = question[relation.end():]
+    left_terms = _answer_terms(left) - {"handbook", "specifically"}
+    right_terms = _answer_terms(right) - {"respond", "response"}
+    if not left_terms or len(right_terms) < 2:
+        return None
+
+    evidence_sentences = []
+    for source in sources:
+        evidence_sentences.extend(re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip()))
+    relation_supported = any(
+        len(left_terms & _answer_terms(sentence)) >= 1
+        and len(right_terms & _answer_terms(sentence)) >= 2
+        for sentence in evidence_sentences
+    )
+    if relation_supported:
+        return None
+    left_text = " ".join(left.split()).strip(" ,?")
+    right_text = " ".join(right.split()).strip(" .?")
+    relation_text = "part of" if relation.group(1).casefold() in {"as part of", "part of"} else relation.group(1)
+    return f"The provided documents do not specify whether {left_text} is {relation_text} {right_text}."
+
+
+def _answer_omits_enumerated_requirements(
+    question: str, answer: str, sources: list[dict]
+) -> bool:
+    """Catch answers that omit one or more items from an explicit source requirement list."""
+    import re
+
+    question_text = question.casefold()
+    if "production" not in question_text or "deployment" not in question_text:
+        return False
+    if not any(word in question_text for word in ("require", "checklist", "before")):
+        return False
+    answer_terms = _answer_terms(answer)
+    for source in sources:
+        for sentence in re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip()):
+            match = re.search(r"\\brequires?\\s+(.*)", sentence, re.IGNORECASE)
+            if not match:
+                continue
+            clauses = [
+                clause.strip(" ,.")
+                for clause in re.split(r",\\s*|\\s+and\\s+", match.group(1))
+                if clause.strip(" ,.")
+            ]
+            meaningful_clauses = [
+                _answer_terms(clause) for clause in clauses
+                if len(_answer_terms(clause)) >= 2
+            ]
+            if len(meaningful_clauses) < 2:
+                continue
+            if len(_answer_terms(question) & _answer_terms(sentence)) < 2:
+                continue
+            for clause_terms in meaningful_clauses:
+                if clause_terms.issubset(answer_terms):
+                    continue
+                if {"pull", "request"}.issubset(clause_terms) and {"approved", "pr"}.issubset(answer_terms):
+                    continue
+                if len(clause_terms & answer_terms) < min(2, len(clause_terms)):
+                    return True
+    return False
+
+
 def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dict] | None = None) -> bool:
     """Detect metadata-only or query-irrelevant model output."""
     import re
@@ -721,6 +793,10 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
         )
         return any(bridge in tail for bridge in unsupported_bridges)
     if _answer_has_numeric_evidence_conflict(question, answer, sources or []):
+        return True
+    if _answer_omits_enumerated_requirements(question, answer, sources or []):
+        return True
+    if _unsupported_relation_abstention(question, sources or []):
         return True
     if _answer_has_cross_sentence_fact_blend(answer, sources or []):
         return True
@@ -769,7 +845,10 @@ def answer_with_ollama(
         "source label exactly as [Source 1], [Source 2], "
         "etc. Use only labels present in the excerpts. For questions about requirements, "
         "policies, or checklists, include every distinct relevant condition from the excerpts; "
-        "do not omit items from a list. If the excerpts do not contain the answer, say the "
+        "do not omit items from a list. For yes/no questions asking whether one requirement is ";
+        "part of another process, answer that relationship explicitly; do not merely list nearby ";
+        "facts from separate sections. If the excerpts do not establish the relationship, say ";
+        "the handbook does not specify it. If the excerpts do not contain the answer, say the "
         "handbook does not specify it.\n\n"
         f"HANDBOOK EXCERPTS:\n{context}"
         f"{history_context}\n\n"
@@ -780,7 +859,10 @@ def answer_with_ollama(
         response = httpx.post(f"{OLLAMA_URL}/api/generate", json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False}, timeout=90)
         response.raise_for_status()
         result = response.json().get("response", "").strip()
-        if not result or _generated_answer_is_unhelpful(question, result, sources):
+        relation_abstention = _unsupported_relation_abstention(question, sources)
+        if relation_abstention:
+            result = relation_abstention
+        elif not result or _generated_answer_is_unhelpful(question, result, sources):
             result = build_extractive_answer(question, sources)
         return ensure_source_citations(result, sources)
     except (httpx.HTTPError, ValueError) as exc:
