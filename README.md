@@ -15,6 +15,7 @@ A local-first Retrieval-Augmented Generation (RAG) application for asking questi
 - React chat UI with document library and persistent conversation sidebar
 - PostgreSQL-backed conversation history with source-citation preservation
 - Context-aware multi-turn retrieval and answer generation
+- Rolling Ollama-generated conversation summaries with recent verbatim turns
 - Pytest tests and GitHub Actions CI
 
 ## Run locally
@@ -48,7 +49,7 @@ The embedding model downloads on first upload and may take time initially. The c
 - `GET /conversations/{id}` — load messages and their source references
 - `POST /query` — retrieve relevant chunks and generate an answer; optionally pass `conversation_id` to continue a conversation
 
-Query responses include `conversation_id`, cross-encoder `rerank_score` values for the selected source chunks, and numbered `source_id` values that map to `[Source N]` citations in the answer. Conversation turns and source metadata are stored in PostgreSQL. Recent turns are included as context for follow-up retrieval and answer generation; they are context, not evidence, and factual answers must still cite currently retrieved document chunks. If the local model omits citation markers, the API adds a source footer using only the chunks returned by retrieval; it never invents a source identifier.
+Query responses include `conversation_id`, cross-encoder `rerank_score` values for the selected source chunks, and numbered `source_id` values that map to `[Source N]` citations in the answer. Conversation turns and source metadata are stored in PostgreSQL. Recent turns and a rolling summary are included as context for follow-up retrieval and answer generation; they are context, not evidence, and factual answers must still cite currently retrieved document chunks. Once enough older messages accumulate, a background task summarizes them and retains the latest six messages verbatim. Summary refresh failures do not fail the user's answer. If the local model omits citation markers, the API adds a source footer using only the chunks returned by retrieval; it never invents a source identifier.
 
 ## Retrieval benchmark
 
@@ -61,5 +62,5 @@ No AWS resources or paid APIs are required for local development. Embeddings and
 - Scanned/image-only PDFs need OCR (not included).
 - Ollama must be running for answer generation.
 - No authentication or multi-tenant isolation; conversations and documents share one local workspace. Do not expose this MVP publicly with private documents.
-- Conversation context is bounded to recent turns; this is not a summarization-based long-term memory system.
+- Conversation summaries are compact contextual memory, not a verified knowledge store; current retrieved document chunks remain the source of truth.
 - Resume metrics will be added only after reproducible benchmark runs.
