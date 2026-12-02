@@ -688,6 +688,86 @@ def test_answer_with_ollama_falls_back_when_model_blends_unrelated_facts(monkeyp
     assert "[Source 1]" in answer
 
 
+def test_omitted_enumerated_deployment_requirement_triggers_extractive_fallback(monkeypatch):
+    question = (
+        "What is required before a production deployment, and what should be monitored after release?"
+    )
+    source = {
+        "filename": "handbook.txt",
+        "page": None,
+        "snippet": (
+            "Production deployments require passing CI checks, an approved pull request, "
+            "and a rollback plan. Monitor error rate and latency after release."
+        ),
+    }
+    partial_answer = (
+        "Before production deployment, a rollback plan should be developed and tested, "
+        "and a successful CI check should be performed. After release, monitor error rate and latency."
+    )
+
+    assert api._answer_omits_enumerated_requirements(question, partial_answer, [source])
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": partial_answer}
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    answer = api.answer_with_ollama(question, [source])
+    assert "passing CI checks" in answer
+    assert "approved pull request" in answer
+    assert "rollback plan" in answer
+    assert "error rate and latency" in answer
+
+
+def test_relation_question_abstains_when_concepts_appear_in_separate_sections(monkeypatch):
+    question = (
+        "Does the handbook require a rollback plan specifically as part of "
+        "responding to a severity-one production incident?"
+    )
+    source = {
+        "filename": "handbook.txt",
+        "page": None,
+        "snippet": (
+            "For a severity-one production incident, the on-call engineer must "
+            "acknowledge the alert within five minutes and notify the incident commander. "
+            "Production deployments require an approved pull request and a rollback plan."
+        ),
+    }
+    model_answer = (
+        "Incident response requires acknowledgement within five minutes. "
+        "Production deployments require an approved pull request and a rollback plan. [Source 1]"
+    )
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": model_answer}
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    answer = api.answer_with_ollama(question, [source])
+    assert "does not specify whether a rollback plan is part of" in answer
+    assert "severity-one production incident" in answer
+    assert "[Source" not in answer
+
+
+def test_relation_guard_accepts_a_relationship_stated_in_one_evidence_sentence():
+    question = (
+        "Does the handbook require a rollback plan specifically as part of "
+        "responding to a severity-one production incident?"
+    )
+    source = {
+        "snippet": (
+            "A rollback plan is part of responding to a severity-one production incident."
+        )
+    }
+    assert api._unsupported_relation_abstention(question, [source]) is None
+
+
 def test_unhelpful_answer_detection_preserves_explicit_abstention():
     assert not api._generated_answer_is_unhelpful(
         "How many paid sick-leave days are provided?",
