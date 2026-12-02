@@ -575,7 +575,7 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
     best_score = candidates[0][0]
     relevant_candidates = [
         item for item in candidates
-        if item[0] >= max(0.25, best_score * 0.45)
+        if item[0] >= max(0.15, best_score * 0.45)
     ]
     selected = relevant_candidates[:max_sentences]
     selected_terms = set().union(*(_answer_terms(item[4]) for item in selected))
