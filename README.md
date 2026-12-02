@@ -18,6 +18,7 @@ A local-first Retrieval-Augmented Generation (RAG) application for asking questi
 - Rolling Ollama-generated conversation summaries with recent verbatim turns
 - Synthetic conversation-memory quality dataset and local Ollama evaluation runner
 - End-to-end RAG answer evaluation for answer facts, evidence-grounded citations, unsupported claims, and abstention
+- Conservative sentence-level evidence checks to reject claims that blend unrelated facts from separate source sentences
 - Pytest tests and GitHub Actions CI
 
 ## Run locally
