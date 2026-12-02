@@ -7,14 +7,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      # Initialize the repository with SHA-256 object format before fetching.
-      - name: Checkout SHA-256 repository
+      # Match this repository's SHA-256 Git object format and fetch the triggering ref.
+      - name: Checkout repository
         run: |
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
-          git checkout --detach "${GITHUB_SHA}"
+          git fetch --no-tags origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
