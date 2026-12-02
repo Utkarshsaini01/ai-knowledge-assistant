@@ -21,6 +21,10 @@ A local-first Retrieval-Augmented Generation (RAG) application for asking questi
 - Conservative sentence-level evidence checks to reject claims that blend unrelated facts from separate source sentences
 - Pytest tests and GitHub Actions CI
 
+## Demo walkthrough
+
+See [`docs/demo.md`](docs/demo.md) for a repeatable local demo using the synthetic handbook, suggested questions, and a short portfolio walkthrough.
+
 ## Run locally
 Requirements: Python 3.11+, Node.js 18+, Docker and Ollama.
 
