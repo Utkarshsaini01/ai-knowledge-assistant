@@ -51,6 +51,19 @@ def main() -> int:
                 print(f"  - {name}")
         return 2
 
+    # This runner is a separate Python process from the API server, so the
+    # API lifespan hook cannot warm its in-process Sentence Transformer caches.
+    # Warm the exact same components before starting per-query latency timers.
+    warmup_started = time.perf_counter()
+    rag.warmup_local_models()
+    warmup_ms = (time.perf_counter() - warmup_started) * 1000
+    warmup_status = rag.get_model_warmup_status()
+    print(
+        f"Model warm-up: {warmup_status['status']} "
+        f"({warmup_ms:.0f} ms; embedding={warmup_status['embedding']}, "
+        f"reranker={warmup_status['reranker']}, ollama={warmup_status['ollama']})"
+    )
+
     top_k = int(dataset.get("top_k", 5))
     candidate_k = int(dataset.get("candidate_k", max(20, top_k * 4)))
     query_results = []
@@ -140,6 +153,7 @@ def main() -> int:
         "unsupported_fact_match_count": sum(item["unsupported_fact_count"] for item in evaluations),
     }
     latency = {
+        "model_warmup_ms": round(warmup_ms, 2),
         "embedding_p50": round(percentile(embedding_latencies, 50), 2),
         "embedding_p95": round(percentile(embedding_latencies, 95), 2),
         "retrieval_p50": round(percentile(retrieval_latencies, 50), 2),
@@ -164,6 +178,7 @@ def main() -> int:
         "candidate_k": candidate_k,
         "metrics": totals,
         "latency_ms": latency,
+        "model_warmup": warmup_status,
         "per_query": query_results,
         "scoring_note": (
             "Deterministic lexical answer/evidence markers and citation-ID checks. "
