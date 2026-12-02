@@ -459,7 +459,7 @@ def test_refresh_conversation_summary_updates_older_turns(monkeypatch):
             self.executed.append((sql, params))
 
         def fetchone(self):
-            return (0)
+            return (0,)
 
         def fetchall(self):
             return [
