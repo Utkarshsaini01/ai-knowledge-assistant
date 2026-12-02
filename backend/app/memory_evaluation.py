@@ -10,7 +10,7 @@ def _normalize(text: str) -> str:
 
 def _contains_marker(text: str, markers: list[str]) -> bool:
     normalized = _normalize(text)
-    return any(_normalize(marker) in normalized for marker in markers if marker.strip())
+    return any(f" {_normalize(marker)} " in f" {normalized} " for marker in markers if marker.strip())
 
 
 def evaluate_memory_case(
