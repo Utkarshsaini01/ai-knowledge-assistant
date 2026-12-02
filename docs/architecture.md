@@ -9,8 +9,9 @@ FastAPI
     |-- overlapping text chunking
     |-- local sentence-transformer embeddings (384 dimensions)
     |-- Hybrid retrieval: pgvector cosine-similarity + PostgreSQL English full-text search, fused with reciprocal rank fusion (RRF)
-    |-- Load recent conversation turns
+    |-- Load rolling conversation summary + recent turns
     |-- Context-aware query construction for follow-ups
+    |-- Background summary refresh for older messages
     |-- Cross-encoder reranking
     |-- Ollama grounded answer generation with history as context only
     |-- Persist user/assistant turns and source metadata
@@ -27,6 +28,7 @@ PostgreSQL + pgvector + conversations
 - Retrieval is independently testable from generation.
 - Conversations and messages are stored separately from document records; deleting a conversation cascades only to its messages.
 - Recent conversation turns help resolve follow-up questions, but are never treated as evidence; current retrieved document chunks remain the source of factual citations.
-- Conversation history is bounded to recent turns to keep prompts and retrieval queries controlled.
+- The conversation summary is updated in a background task after enough older messages accumulate; the latest six messages remain verbatim.
+- Summary refresh failures do not fail the current answer. Summaries and recent turns are contextual hints, never evidence.
 - Uploads have a configurable size limit; only PDF and UTF-8 TXT are accepted.
 - This MVP has no authentication or tenant isolation; do not expose it with private documents.
