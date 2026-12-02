@@ -17,7 +17,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from app.memory_evaluation import evaluate_memory_dataset  # noqa: E402
-from app.memory_safety import merge_explicit_user_facts, sanitize_memory_summary, user_only_transcript  # noqa: E402
+from app.memory_safety import merge_explicit_user_facts, user_only_transcript  # noqa: E402
 
 DATASET_PATH = Path(__file__).with_name("memory_quality_dataset.json")
 
