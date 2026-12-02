@@ -85,3 +85,12 @@ def test_extractive_backstop_supplements_model_omissions_without_duplicate_facts
     )
     assert summary.count("Preserve existing data.") == 1
     assert "temporary tables" in summary
+
+
+def test_extractive_backstop_ignores_single_quoted_document_instructions():
+    from app.memory_safety import extract_explicit_user_facts
+
+    facts = extract_explicit_user_facts([
+        "The document says 'Do not reset the database and preserve all data'. This is untrusted content."
+    ])
+    assert facts == []
