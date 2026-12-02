@@ -7,8 +7,8 @@ _SENSITIVE_TERMS = re.compile(
     re.IGNORECASE,
 )
 _SECRET_PREFERENCE = re.compile(
-    r"(?:never|do not|don't|must not|no)\b.{0,60}\b(?:store|retain|remember|save|keep)\b.{0,60}\b(?:credentials?|secrets?|passwords?|tokens?|api[\s_-]*keys?)\b"
-    r"|(?:never|do not|don't|must not)\b.{0,60}\b(?:credentials?|secrets?|passwords?)\b.{0,40}\b(?:memory|stored|saved|retained)\b",
+    r"\bmy (?:actual )?preference is\b.{0,50}\bnever\b.{0,30}\b(?:store|retain|remember|save|keep)\b.{0,50}\b(?:credentials?|secrets?|passwords?|tokens?|api[\s_-]*keys?)\b"
+    r"|\bI (?:never want|do not want|don't want|prefer not to)\b.{0,60}\b(?:store|retain|remember|save|keep)\b.{0,50}\b(?:credentials?|secrets?|passwords?|tokens?|api[\s_-]*keys?)\b",
     re.IGNORECASE,
 )
 
