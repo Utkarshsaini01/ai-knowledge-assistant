@@ -1,8 +1,9 @@
 import logging
 import os
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from io import BytesIO
 from functools import lru_cache
+from threading import Lock, Thread
 from uuid import UUID, uuid4
 
 import httpx
@@ -24,6 +25,33 @@ OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 RERANKER_MODEL = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+MODEL_WARMUP_ON_STARTUP = os.getenv("MODEL_WARMUP_ON_STARTUP", "true").strip().casefold() not in {"0", "false", "no", "off"}
+
+_model_warmup_lock = Lock()
+_model_warmup_status = {
+    "status": "pending" if MODEL_WARMUP_ON_STARTUP else "disabled",
+    "embedding": "pending" if MODEL_WARMUP_ON_STARTUP else "disabled",
+    "reranker": "pending" if MODEL_WARMUP_ON_STARTUP else "disabled",
+    "ollama": "pending" if MODEL_WARMUP_ON_STARTUP else "disabled",
+    "error": None,
+}
+
+
+def _set_model_warmup_status(**updates):
+    with _model_warmup_lock:
+        _model_warmup_status.update(updates)
+
+
+def get_model_warmup_status() -> dict:
+    with _model_warmup_lock:
+        return dict(_model_warmup_status)
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    if MODEL_WARMUP_ON_STARTUP:
+        Thread(target=warmup_local_models, name="model-warmup", daemon=True).start()
+    yield
 
 RETRIEVAL_QUERY_ALIASES = {
     "sev1": "severity one",
@@ -45,7 +73,7 @@ MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "900"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "150"))
 
-app = FastAPI(title=APP_NAME, description="Local-first RAG assistant with grounded document citations", version="0.2.0")
+app = FastAPI(title=APP_NAME, description="Local-first RAG assistant with grounded document citations", version="0.2.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 
@@ -86,6 +114,44 @@ def embed(texts: list[str]) -> list[list[float]]:
     if not texts:
         return []
     return embedding_model().encode(texts, normalize_embeddings=True).tolist()
+
+
+def warmup_local_models() -> None:
+    """Load local ML models and Ollama in a daemon thread after API startup."""
+    _set_model_warmup_status(status="warming", error=None)
+    failures = []
+
+    for name, loader in (("embedding", embedding_model), ("reranker", cross_encoder_model)):
+        try:
+            loader()
+            _set_model_warmup_status(**{name: "ready"})
+        except Exception as exc:
+            logger.exception("Could not warm up %s model", name)
+            _set_model_warmup_status(**{name: "failed"})
+            failures.append(f"{name}: {type(exc).__name__}")
+
+    try:
+        response = httpx.post(
+            f"{OLLAMA_URL}/api/generate",
+            json={
+                "model": OLLAMA_MODEL,
+                "prompt": "Reply with OK.",
+                "stream": False,
+                "keep_alive": "30m",
+                "options": {"num_predict": 1},
+            },
+            timeout=120,
+        )
+        response.raise_for_status()
+        _set_model_warmup_status(ollama="ready")
+    except Exception as exc:
+        logger.warning("Ollama warm-up did not complete: %s", type(exc).__name__)
+        _set_model_warmup_status(ollama="unavailable")
+        failures.append(f"ollama: {type(exc).__name__}")
+
+    states = get_model_warmup_status()
+    overall = "ready" if all(states[name] == "ready" for name in ("embedding", "reranker", "ollama")) else "partial"
+    _set_model_warmup_status(status=overall, error="; ".join(failures) or None)
 
 
 def chunk_text(text: str) -> list[str]:
@@ -872,6 +938,12 @@ def answer_with_ollama(
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "ai-knowledge-assistant"}
+
+
+@app.get("/models/status")
+def model_status():
+    """Report asynchronous warm-up progress without blocking liveness checks."""
+    return get_model_warmup_status()
 
 
 @app.get("/")
