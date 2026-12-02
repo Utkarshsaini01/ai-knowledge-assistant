@@ -37,7 +37,7 @@ def sanitize_memory_summary(summary: str, user_messages: list[str]) -> str:
     return "\n".join(safe_lines).strip()
 
 
-_QUOTED_SPANS = re.compile(r'"[^"]*"|“[^”]*”|‘[^’]*’')
+_QUOTED_SPANS = re.compile(r'"[^"]*"|“[^”]*”|‘[^’]*’|(?<!\w)\'[^\']*\'(?!\w)')
 _EXPLICIT_FACT_SIGNAL = re.compile(
     r"\b(?:i prefer|i want|i do not want|i don't want|my target role is|"
     r"must run|must be|keep .{0,70}\b(?:as|the)\b|do not|don't|"
