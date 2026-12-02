@@ -617,6 +617,43 @@ def test_answer_with_ollama_uses_extractive_fallback_for_source_metadata(monkeyp
     assert "[Source 1]" in answer
 
 
+def test_unhelpful_answer_detection_rejects_cross_sentence_fact_blend():
+    question = "What is required for a severity-one production incident?"
+    sources = [
+        {
+            "filename": "handbook.txt",
+            "snippet": (
+                "Severity-one incidents must be acknowledged within five minutes and "
+                "the incident commander must be notified. "
+                "All production deployments require an approved pull request and a rollback plan."
+            ),
+        }
+    ]
+    blended_answer = (
+        "A rollback plan is necessary for a severity-one production incident."
+    )
+    assert api._generated_answer_is_unhelpful(question, blended_answer, sources)
+
+
+def test_unhelpful_answer_detection_accepts_individually_supported_facts():
+    question = "What are the severity-one incident and production deployment requirements?"
+    sources = [
+        {
+            "filename": "handbook.txt",
+            "snippet": (
+                "Severity-one incidents must be acknowledged within five minutes and "
+                "the incident commander must be notified. "
+                "All production deployments require an approved pull request and a rollback plan."
+            ),
+        }
+    ]
+    answer = (
+        "Severity-one incidents must be acknowledged within five minutes and the incident "
+        "commander notified. Production deployments require an approved pull request and rollback plan."
+    )
+    assert not api._generated_answer_is_unhelpful(question, answer, sources)
+
+
 def test_unhelpful_answer_detection_preserves_explicit_abstention():
     assert not api._generated_answer_is_unhelpful(
         "How many paid sick-leave days are provided?",
