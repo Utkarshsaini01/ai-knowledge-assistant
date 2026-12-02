@@ -12,7 +12,7 @@ A local-first Retrieval-Augmented Generation (RAG) application for asking questi
 - Cross-encoder reranking of retrieved chunks before answer generation
 - Local LLM generation through Ollama
 - Source references returned with answers
-- React chat UI with document library and persistent conversation sidebar
+- React chat UI with document library, document deletion, and persistent conversation sidebar
 - PostgreSQL-backed conversation history with source-citation preservation
 - Context-aware multi-turn retrieval and answer generation
 - Rolling Ollama-generated conversation summaries with recent verbatim turns
@@ -46,6 +46,7 @@ The embedding model downloads on first upload and may take time initially. The c
 - `GET /health` — liveness check
 - `GET /documents` — list indexed documents
 - `POST /documents` — multipart PDF/TXT upload
+- `DELETE /documents/{id}` — delete a document and its indexed chunks
 - `POST /conversations` — create a conversation
 - `GET /conversations` — list saved conversations
 - `GET /conversations/{id}` — load messages and their source references
