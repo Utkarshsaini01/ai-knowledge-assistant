@@ -182,11 +182,12 @@ def measure():
         embedding_latencies = []
         for query in queries:
             started = time.perf_counter()
-            vector = embed([query["question"]])[0]
+            retrieval_question = normalize_query_for_retrieval(query["question"])
+            vector = embed([retrieval_question])[0]
             embedding_latencies.append(time.perf_counter() - started)
             semantic_retrieve(cur, vector)
-            retrieve_with_cursor(cur, vector, query["question"], CANDIDATE_K)
-            prepared.append((query, vector))
+            retrieve_with_cursor(cur, vector, retrieval_question, CANDIDATE_K)
+            prepared.append((query, vector, retrieval_question))
 
         semantic_latencies = []
         hybrid_latencies = []
@@ -199,7 +200,7 @@ def measure():
         reranker_latencies = []
         per_query = []
 
-        for query, vector in prepared:
+        for query, vector, retrieval_question in prepared:
             semantic_samples = []
             hybrid_samples = []
             semantic_chunks = []
@@ -211,7 +212,7 @@ def measure():
                 semantic_samples.append(time.perf_counter() - started)
 
                 started = time.perf_counter()
-                hybrid_results = retrieve_with_cursor(cur, vector, query["question"], CANDIDATE_K)
+                hybrid_results = retrieve_with_cursor(cur, vector, retrieval_question, CANDIDATE_K)
                 hybrid_chunks = [
                     {"chunk_id": item["chunk_id"], "document_id": item["document_id"]}
                     for item in hybrid_results
@@ -226,7 +227,7 @@ def measure():
             for _ in range(REPEATS):
                 started = time.perf_counter()
                 reranked_results = rerank_sources(
-                    query["question"], hybrid_results, CANDIDATE_K
+                    retrieval_question, hybrid_results, CANDIDATE_K
                 )
                 rerank_samples.append(time.perf_counter() - started)
             reranker_latencies.extend(rerank_samples)
@@ -270,6 +271,7 @@ def measure():
 
             per_query.append({
                 "question": query["question"],
+                "retrieval_question": retrieval_question,
                 "semantic_first_relevant_chunk_rank": semantic_chunk_result["first_relevant_rank"],
                 "hybrid_first_relevant_chunk_rank": hybrid_chunk_result["first_relevant_rank"],
                 "semantic_first_relevant_document_rank": semantic_doc_result["first_relevant_rank"],
