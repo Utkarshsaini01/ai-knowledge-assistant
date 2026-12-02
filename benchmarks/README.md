@@ -41,3 +41,18 @@ python benchmarks/benchmark_memory_quality.py
 The runner uses the synthetic cases in `memory_quality_dataset.json` and the configured local Ollama model (default `llama3.2:1b`). It reports macro memory recall, a known-unsupported-marker rate, per-case retained/omitted fact IDs, and generation latency. The JSON report is written to `memory_quality_results.json` by default; use `--output` to choose another path. Model and endpoint can be configured with `--model` and `--base-url`.
 
 Scoring is deterministic lexical marker matching. It catches known regressions in the curated dataset but cannot detect every paraphrased hallucination or establish semantic correctness. Review generated summaries alongside the metrics. All transcripts are synthetic; this benchmark does not access personal conversations or modify PostgreSQL data.
+
+
+## End-to-end RAG answer-quality benchmark
+
+Index the bundled demo handbook (`samples/demo-handbook.txt`, uploaded as `demo-handbook.txt`), start PostgreSQL and Ollama, and install the AI dependencies. Then run from the repository root:
+
+```bash
+python benchmarks/benchmark_rag_answers.py
+```
+
+The runner exercises the same local embedding, PostgreSQL hybrid retrieval, cross-encoder reranking, and Ollama answer-generation functions used by the API. It evaluates seven synthetic questions against the demo handbook, including an unanswerable sick-leave question. It reports answer-fact recall, whether retained facts have supporting cited snippets, known unsupported-claim matches, citation-ID validity, citation precision, abstention accuracy, and per-stage P50/P95 latency. The JSON report is written to `rag_answer_quality_results.json`; set `RAG_EVAL_OUTPUT` to change the output path.
+
+The evaluation uses deterministic lexical markers. It is a regression signal, not a semantic truth judge: inspect each generated answer and cited snippet in the report. The benchmark requires the named demo document to be indexed and filters candidate chunks to that document so unrelated personal documents do not affect this synthetic evaluation.
+
+The runner only reads indexed documents and chunks. It does not upload files, create conversations, or insert, update, delete, truncate, or reset persistent application data. It invokes local embedding, retrieval, reranking, and generation, so model loading and inference can take time.
