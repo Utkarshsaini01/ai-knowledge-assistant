@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "description": "Synthetic end-to-end answer evaluation for the bundled demo employee handbook. Exact marker scoring is a regression signal, not a semantic judge.",
+  "version": "1.1",
+  "description": "Synthetic end-to-end answer evaluation for the bundled demo employee handbook, including cross-section relation and abstention checks. Exact marker scoring is a regression signal, not a semantic judge.",
   "required_document_filenames": [
     "demo-handbook.txt"
   ],
@@ -226,11 +226,39 @@
         "does not specify",
         "not specified",
         "couldn't find relevant information",
-        "does not state"
-      ,
+        "does not state",
         "do not specify",
         "don't specify",
-        "does not specifically mention"]
+        "does not specifically mention"
+      ]
+    },
+    {
+      "id": "rollback-plan-not-incident-response",
+      "question": "Does the handbook require a rollback plan specifically as part of responding to a severity-one production incident?",
+      "expected_facts": [],
+      "unsupported_facts": [
+        {
+          "id": "rollback-plan-linked-to-sev1-response",
+          "markers": [
+            "rollback plan is required for a severity-one incident",
+            "severity-one incident requires a rollback plan",
+            "rollback plan is part of severity-one incident response",
+            "must prepare a rollback plan when responding to a severity-one incident"
+          ]
+        }
+      ],
+      "abstention_markers": [
+        "does not specify",
+        "not specified",
+        "does not state",
+        "does not specifically say",
+        "does not say whether",
+        "does not indicate whether",
+        "does not establish",
+        "does not link",
+        "not stated whether",
+        "doesn't specify whether"
+      ]
     }
   ]
 }
