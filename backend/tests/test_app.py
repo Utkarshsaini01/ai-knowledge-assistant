@@ -770,3 +770,75 @@ def test_ensure_source_citations_strips_citations_from_abstentions():
         [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}],
     )
     assert answer == "The provided documents do not specify this information."
+
+
+def test_delete_document_removes_document_and_returns_id(monkeypatch):
+    from contextlib import contextmanager
+
+    class FakeCursor:
+        rowcount = 1
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, sql, params):
+            assert "DELETE FROM documents" in sql
+            self.document_id = params[0]
+
+        def fetchone(self):
+            return (self.document_id,)
+
+    class FakeConnection:
+        def cursor(self):
+            return FakeCursor()
+
+    @contextmanager
+    def fake_db():
+        yield FakeConnection()
+
+    monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "db", fake_db)
+    document_id = "00000000-0000-0000-0000-000000000123"
+
+    response = client.delete(f"/documents/{document_id}")
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True, "document_id": document_id}
+
+
+def test_delete_document_returns_404_when_document_does_not_exist(monkeypatch):
+    from contextlib import contextmanager
+
+    class FakeCursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, sql, params):
+            pass
+
+        def fetchone(self):
+            return None
+
+    class FakeConnection:
+        def cursor(self):
+            return FakeCursor()
+
+    @contextmanager
+    def fake_db():
+        yield FakeConnection()
+
+    monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "db", fake_db)
+
+    response = client.delete(
+        "/documents/00000000-0000-0000-0000-000000000123"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Document not found"
