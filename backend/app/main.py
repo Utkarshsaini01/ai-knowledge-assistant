@@ -603,15 +603,22 @@ def _generated_answer_is_unhelpful(question: str, answer: str) -> bool:
     """Detect metadata-only or query-irrelevant model output."""
     import re
 
-    if re.search(r"\[Source\s+\d+\s*:", answer, flags=re.IGNORECASE):
-        return True
-    if re.search(
+    abstention_match = re.search(
         r"\b(?:does not specify|doesn't specify|not specified|does not state|"
         r"doesn't state|couldn't find relevant information|no relevant information)\b",
         answer,
         flags=re.IGNORECASE,
-    ):
-        return False
+    )
+    if abstention_match:
+        # A disclaimer does not make an answer safe if the model then invents
+        # an exception or maps a different policy to the requested policy.
+        unsupported_bridge = re.search(
+            r"\b(?:however|but|although|it does mention|this means|therefore|"
+            r"so|which is a type of|includes time off)\b",
+            answer[abstention_match.end():],
+            flags=re.IGNORECASE,
+        )
+        return bool(unsupported_bridge)
     query_terms = _answer_terms(question)
     answer_terms = _answer_terms(answer)
     if not query_terms:
