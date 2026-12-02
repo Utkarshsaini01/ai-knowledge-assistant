@@ -514,6 +514,98 @@ def save_conversation_turn(
         )
 
 
+def _answer_terms(text: str) -> set[str]:
+    """Normalize useful query terms for a lightweight extractive fallback."""
+    import re
+
+    stop_words = {
+        "a", "an", "and", "are", "as", "at", "be", "before", "but", "by",
+        "does", "do", "for", "from", "how", "i", "in", "is", "it", "me",
+        "of", "on", "or", "should", "the", "their", "them", "there", "this",
+        "to", "under", "what", "when", "where", "which", "who", "why", "with",
+        "would", "you", "your", "each", "must",
+    }
+    terms = set()
+    for raw in re.findall(r"[a-z0-9]+", text.casefold()):
+        if raw in stop_words or len(raw) < 2:
+            continue
+        if raw == "mfa":
+            terms.update({"multi", "factor", "authentication"})
+            continue
+        if raw.endswith("ies") and len(raw) > 4:
+            raw = raw[:-3] + "y"
+        elif raw.endswith("ing") and len(raw) > 5:
+            raw = raw[:-3]
+        elif raw.endswith("ed") and len(raw) > 4:
+            raw = raw[:-2]
+        elif raw.endswith("s") and len(raw) > 4:
+            raw = raw[:-1]
+        terms.add(raw)
+    return terms
+
+
+def build_extractive_answer(question: str, sources: list[dict], max_sentences: int = 3) -> str:
+    """Build a conservative sentence-level answer when the local LLM is unhelpful."""
+    import re
+
+    query_terms = _answer_terms(question)
+    if not query_terms:
+        return "I couldn't find relevant information in the uploaded documents."
+
+    candidates = []
+    for source_index, source in enumerate(sources, start=1):
+        sentences = re.split(r"(?<=[.!?])\s+", source.get("snippet", "").strip())
+        for sentence_index, sentence in enumerate(sentences):
+            sentence = sentence.strip()
+            sentence_terms = _answer_terms(sentence)
+            overlap = query_terms & sentence_terms
+            if not sentence or not overlap:
+                continue
+            score = len(overlap) / len(query_terms)
+            candidates.append((score, len(overlap), source_index, sentence_index, sentence))
+
+    candidates.sort(key=lambda item: (-item[0], -item[1], item[2], item[3]))
+    if not candidates or len(candidates[0][0:2]) == 0:
+        return "I couldn't find relevant information in the uploaded documents."
+    # Require at least two distinct query-term matches; this prevents a broad
+    # word such as "leave" from turning annual-leave text into a sick-leave answer.
+    if candidates[0][1] < 2 or candidates[0][0] < 0.2:
+        return "The provided documents do not specify this information."
+
+    selected = candidates[:max_sentences]
+    selected.sort(key=lambda item: (item[2], item[3]))
+    unique = []
+    seen = set()
+    for _, _, source_index, _, sentence in selected:
+        key = (source_index, sentence.casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(f"{sentence} [Source {source_index}]")
+    return " ".join(unique)
+
+
+def _generated_answer_is_unhelpful(question: str, answer: str) -> bool:
+    """Detect metadata-only or query-irrelevant model output."""
+    import re
+
+    if re.search(r"\[Source\s+\d+\s*:", answer, flags=re.IGNORECASE):
+        return True
+    if re.search(
+        r"\b(?:does not specify|doesn't specify|not specified|does not state|"
+        r"doesn't state|couldn't find relevant information|no relevant information)\b",
+        answer,
+        flags=re.IGNORECASE,
+    ):
+        return False
+    query_terms = _answer_terms(question)
+    answer_terms = _answer_terms(answer)
+    if not query_terms:
+        return not bool(answer.strip())
+    overlap = query_terms & answer_terms
+    return len(overlap) < 2 or len(overlap) / len(query_terms) < 0.2
+
+
 def answer_with_ollama(
     question: str,
     sources: list[dict],
@@ -548,8 +640,8 @@ def answer_with_ollama(
         response = httpx.post(f"{OLLAMA_URL}/api/generate", json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False}, timeout=90)
         response.raise_for_status()
         result = response.json().get("response", "").strip()
-        if not result:
-            raise RuntimeError("Ollama returned an empty response")
+        if not result or _generated_answer_is_unhelpful(question, result):
+            result = build_extractive_answer(question, sources)
         return ensure_source_citations(result, sources)
     except (httpx.HTTPError, ValueError) as exc:
         raise RuntimeError("Local Ollama is unavailable. Install Ollama and pull the configured model.") from exc
