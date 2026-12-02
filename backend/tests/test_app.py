@@ -459,7 +459,7 @@ def test_refresh_conversation_summary_updates_older_turns(monkeypatch):
             self.executed.append((sql, params))
 
         def fetchone(self):
-            return ("Existing memory", 0)
+            return (0)
 
         def fetchall(self):
             return [
@@ -500,11 +500,11 @@ def test_refresh_conversation_summary_updates_older_turns(monkeypatch):
     assert updated is True
     assert len(prompts) == 1
     assert "Conversation message 1" in prompts[0]
-    assert "Conversation message 4" in prompts[0]
+    assert "Conversation message 3" in prompts[0]
+    assert "Conversation message 2" not in prompts[0]
+    assert "Conversation message 4" not in prompts[0]
+    assert "Assistant messages and prior summaries are deliberately excluded" in prompts[0]
     assert "Conversation message 5" not in prompts[0]
-    assert "Assistant messages are suggestions" in prompts[0]
-    assert "Never convert an assistant suggestion" in prompts[0]
-    assert "List unresolved questions only when the user asked them" in prompts[0]
     update_sql, update_params = connection.fake_cursor.executed[-1]
     assert "summarized_through_message_id" in update_sql
     assert update_params[0] == "Updated durable conversation memory."
