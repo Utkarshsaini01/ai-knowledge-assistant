@@ -993,3 +993,64 @@ def test_delete_document_returns_404_when_document_does_not_exist(monkeypatch):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Document not found"
+
+
+
+def test_model_warmup_loads_embedding_reranker_and_ollama(monkeypatch):
+    calls = []
+
+    class FakeResponse:
+        def raise_for_status(self):
+            calls.append("ollama-response-checked")
+
+    monkeypatch.setattr(api, "embedding_model", lambda: calls.append("embedding"))
+    monkeypatch.setattr(api, "cross_encoder_model", lambda: calls.append("reranker"))
+
+    def fake_post(url, json, timeout):
+        calls.append((url, json, timeout))
+        return FakeResponse()
+
+    monkeypatch.setattr(api.httpx, "post", fake_post)
+
+    api.warmup_local_models()
+
+    status = api.get_model_warmup_status()
+    assert calls[0:2] == ["embedding", "reranker"]
+    assert calls[2][0].endswith("/api/generate")
+    assert calls[2][1]["keep_alive"] == "30m"
+    assert calls[2][1]["options"]["num_predict"] == 1
+    assert status == {
+        "status": "ready",
+        "embedding": "ready",
+        "reranker": "ready",
+        "ollama": "ready",
+        "error": None,
+    }
+
+
+def test_model_warmup_reports_partial_when_ollama_is_unavailable(monkeypatch):
+    monkeypatch.setattr(api, "embedding_model", lambda: object())
+    monkeypatch.setattr(api, "cross_encoder_model", lambda: object())
+
+    def fail_post(*args, **kwargs):
+        raise api.httpx.ConnectError("Ollama is offline")
+
+    monkeypatch.setattr(api.httpx, "post", fail_post)
+
+    api.warmup_local_models()
+
+    status = api.get_model_warmup_status()
+    assert status["status"] == "partial"
+    assert status["embedding"] == "ready"
+    assert status["reranker"] == "ready"
+    assert status["ollama"] == "unavailable"
+    assert status["error"].startswith("ollama: ConnectError")
+
+
+def test_model_status_endpoint_reports_warmup_state():
+    response = client.get("/models/status")
+
+    assert response.status_code == 200
+    assert set(response.json()) == {
+        "status", "embedding", "reranker", "ollama", "error"
+    }
