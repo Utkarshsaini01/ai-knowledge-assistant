@@ -12,6 +12,7 @@ FastAPI
     |-- Load rolling conversation summary + recent turns
     |-- Context-aware query construction for follow-ups
     |-- Background summary refresh for older messages
+    |-- Background startup warm-up for embedding, reranker, and Ollama models
     |-- Cross-encoder reranking
     |-- Ollama grounded answer generation with history as context only
     |-- Sentence-level evidence guard against cross-sentence fact blending
@@ -24,6 +25,7 @@ PostgreSQL + pgvector + conversations
 ## Engineering decisions
 - Local-first development avoids paid inference APIs and cloud compute.
 - Embeddings and generation are executed locally.
+- Local ML and Ollama models are warmed asynchronously after API startup; `GET /models/status` exposes per-component state without blocking liveness checks.
 - Each chunk retains document ID, filename and page metadata for traceable citations.
 - Query responses number retrieved chunks and constrain displayed source citations to that retrieved set; missing model citations receive a transparent source footer.
 - Retrieval is independently testable from generation.
