@@ -1,6 +1,6 @@
 {
   "version": "1.3",
-  "description": "Multi-chunk synthetic handbook corpus. Each document contains one answer-bearing core chunk and two cross-topic hard-negative chunks; queries are labelled at both document and chunk level.",
+  "description": "Multi-chunk synthetic handbook corpus. Each document contains one answer-bearing core chunk and two adjacent-topic hard-negative chunks that reference related policy areas without duplicating their answer-bearing text. Queries are labelled at both document and chunk level.",
   "documents": [
     {
       "id": "leave-policy",
@@ -13,12 +13,12 @@
         },
         {
           "id": "leave-policy::related-1",
-          "text": "Related operational policy excerpt: Business travel expenses must be submitted within 30 days of the trip. Receipts are required for individual expenses above 25 dollars. Personal purchases are not reimbursable.",
+          "text": "Adjacent policy reference: expense policy. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "leave-policy::related-2",
-          "text": "Related operational policy excerpt: Remote employees should keep their calendar availability current and attend the weekly team sync. Company devices must use the approved VPN when accessing internal systems.",
+          "text": "Adjacent policy reference: remote work. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -34,12 +34,12 @@
         },
         {
           "id": "security-policy::related-1",
-          "text": "Related operational policy excerpt: Service API keys and database passwords must be rotated every 90 days. Suspected exposed credentials must be revoked immediately and replaced through the approved secrets manager.",
+          "text": "Adjacent policy reference: secret rotation. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "security-policy::related-2",
-          "text": "Related operational policy excerpt: Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review.",
+          "text": "Adjacent policy reference: access reviews. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -55,12 +55,12 @@
         },
         {
           "id": "expense-policy::related-1",
-          "text": "Related operational policy excerpt: Employees receive 20 days of paid annual leave per calendar year. Leave requests should be submitted at least five business days in advance. Sick leave can be reported to the manager on the day of absence.",
+          "text": "Adjacent policy reference: leave policy. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "expense-policy::related-2",
-          "text": "Related operational policy excerpt: Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+          "text": "Adjacent policy reference: customer support sla. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -76,12 +76,12 @@
         },
         {
           "id": "incident-response::related-1",
-          "text": "Related operational policy excerpt: Severity-one incidents require on-call acknowledgement within five minutes. Severity-two incidents require acknowledgement within fifteen minutes. The incident commander assigns severity based on customer impact.",
+          "text": "Adjacent policy reference: incident severity matrix. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "incident-response::related-2",
-          "text": "Related operational policy excerpt: Customer support tickets that remain unresolved for more than four business hours should be escalated to the engineering on-call rotation with reproduction steps and request identifiers.",
+          "text": "Adjacent policy reference: support escalation. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -97,12 +97,12 @@
         },
         {
           "id": "remote-work::related-1",
-          "text": "Related operational policy excerpt: All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+          "text": "Adjacent policy reference: security policy. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "remote-work::related-2",
-          "text": "Related operational policy excerpt: New engineers receive repository access, a development environment guide, and a mentor during their first week. Access to production systems requires manager approval.",
+          "text": "Adjacent policy reference: onboarding. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -118,12 +118,12 @@
         },
         {
           "id": "api-guidelines::related-1",
-          "text": "Related operational policy excerpt: The public API rate limit is 1000 requests per minute per client. Requests above the limit receive HTTP 429 and include a Retry-After response header.",
+          "text": "Adjacent policy reference: api rate limits. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "api-guidelines::related-2",
-          "text": "Related operational policy excerpt: The customer-facing API has a monthly availability service-level objective of 99.9 percent. The error budget is the remaining permitted unavailability within that monthly target.",
+          "text": "Adjacent policy reference: service slo. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -139,12 +139,12 @@
         },
         {
           "id": "onboarding::related-1",
-          "text": "Related operational policy excerpt: Remote employees should keep their calendar availability current and attend the weekly team sync. Company devices must use the approved VPN when accessing internal systems.",
+          "text": "Adjacent policy reference: remote work. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "onboarding::related-2",
-          "text": "Related operational policy excerpt: Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review.",
+          "text": "Adjacent policy reference: access reviews. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -160,12 +160,12 @@
         },
         {
           "id": "data-retention::related-1",
-          "text": "Related operational policy excerpt: Verified account deletion requests must be completed within 30 calendar days unless a legal hold applies. Deletion completion is recorded in the privacy audit log.",
+          "text": "Adjacent policy reference: privacy deletion. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "data-retention::related-2",
-          "text": "Related operational policy excerpt: Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly.",
+          "text": "Adjacent policy reference: backup recovery. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -181,12 +181,12 @@
         },
         {
           "id": "support-escalation::related-1",
-          "text": "Related operational policy excerpt: Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+          "text": "Adjacent policy reference: customer support sla. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "support-escalation::related-2",
-          "text": "Related operational policy excerpt: For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+          "text": "Adjacent policy reference: incident response. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -202,12 +202,12 @@
         },
         {
           "id": "deployment-process::related-1",
-          "text": "Related operational policy excerpt: The standard production deployment freeze runs from December 15 through January 2. Emergency security fixes may proceed with incident commander approval.",
+          "text": "Adjacent policy reference: deployment freeze. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "deployment-process::related-2",
-          "text": "Related operational policy excerpt: All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+          "text": "Adjacent policy reference: security policy. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -223,12 +223,12 @@
         },
         {
           "id": "access-reviews::related-1",
-          "text": "Related operational policy excerpt: All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+          "text": "Adjacent policy reference: security policy. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "access-reviews::related-2",
-          "text": "Related operational policy excerpt: Service API keys and database passwords must be rotated every 90 days. Suspected exposed credentials must be revoked immediately and replaced through the approved secrets manager.",
+          "text": "Adjacent policy reference: secret rotation. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -244,12 +244,12 @@
         },
         {
           "id": "secret-rotation::related-1",
-          "text": "Related operational policy excerpt: All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control.",
+          "text": "Adjacent policy reference: security policy. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "secret-rotation::related-2",
-          "text": "Related operational policy excerpt: Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review.",
+          "text": "Adjacent policy reference: access reviews. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -265,12 +265,12 @@
         },
         {
           "id": "incident-severity-matrix::related-1",
-          "text": "Related operational policy excerpt: For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+          "text": "Adjacent policy reference: incident response. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "incident-severity-matrix::related-2",
-          "text": "Related operational policy excerpt: Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+          "text": "Adjacent policy reference: customer support sla. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -286,12 +286,12 @@
         },
         {
           "id": "postmortem-process::related-1",
-          "text": "Related operational policy excerpt: For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+          "text": "Adjacent policy reference: incident response. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "postmortem-process::related-2",
-          "text": "Related operational policy excerpt: Production deployments require passing CI checks, an approved pull request, and a rollback plan. Deployments should be monitored for error rate and latency after release.",
+          "text": "Adjacent policy reference: deployment process. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -307,12 +307,12 @@
         },
         {
           "id": "service-slo::related-1",
-          "text": "Related operational policy excerpt: The public API rate limit is 1000 requests per minute per client. Requests above the limit receive HTTP 429 and include a Retry-After response header.",
+          "text": "Adjacent policy reference: api rate limits. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "service-slo::related-2",
-          "text": "Related operational policy excerpt: Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly.",
+          "text": "Adjacent policy reference: backup recovery. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -328,12 +328,12 @@
         },
         {
           "id": "backup-recovery::related-1",
-          "text": "Related operational policy excerpt: Application logs are retained for 30 days in the standard environment. Security audit logs are retained for 365 days and access is restricted to authorized security personnel.",
+          "text": "Adjacent policy reference: data retention. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "backup-recovery::related-2",
-          "text": "Related operational policy excerpt: Verified account deletion requests must be completed within 30 calendar days unless a legal hold applies. Deletion completion is recorded in the privacy audit log.",
+          "text": "Adjacent policy reference: privacy deletion. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -349,12 +349,12 @@
         },
         {
           "id": "privacy-deletion::related-1",
-          "text": "Related operational policy excerpt: Application logs are retained for 30 days in the standard environment. Security audit logs are retained for 365 days and access is restricted to authorized security personnel.",
+          "text": "Adjacent policy reference: data retention. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "privacy-deletion::related-2",
-          "text": "Related operational policy excerpt: Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly.",
+          "text": "Adjacent policy reference: backup recovery. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -370,12 +370,12 @@
         },
         {
           "id": "api-rate-limits::related-1",
-          "text": "Related operational policy excerpt: Public REST APIs must use versioned paths, validate request payloads, return consistent error objects, and document rate limits. Breaking changes require a new API version.",
+          "text": "Adjacent policy reference: api guidelines. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "api-rate-limits::related-2",
-          "text": "Related operational policy excerpt: Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times.",
+          "text": "Adjacent policy reference: customer support sla. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -391,12 +391,12 @@
         },
         {
           "id": "deployment-freeze::related-1",
-          "text": "Related operational policy excerpt: Production deployments require passing CI checks, an approved pull request, and a rollback plan. Deployments should be monitored for error rate and latency after release.",
+          "text": "Adjacent policy reference: deployment process. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "deployment-freeze::related-2",
-          "text": "Related operational policy excerpt: For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander.",
+          "text": "Adjacent policy reference: incident response. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
@@ -412,12 +412,12 @@
         },
         {
           "id": "customer-support-sla::related-1",
-          "text": "Related operational policy excerpt: Customer support tickets that remain unresolved for more than four business hours should be escalated to the engineering on-call rotation with reproduction steps and request identifiers.",
+          "text": "Adjacent policy reference: support escalation. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         },
         {
           "id": "customer-support-sla::related-2",
-          "text": "Related operational policy excerpt: Severity-one incidents require on-call acknowledgement within five minutes. Severity-two incidents require acknowledgement within fifteen minutes. The incident commander assigns severity based on customer impact.",
+          "text": "Adjacent policy reference: incident severity matrix. This excerpt covers neighboring operational procedures, ownership, monitoring, and escalation context. Consult the dedicated policy for exact requirements, thresholds, deadlines, and approval rules.",
           "kind": "hard-negative"
         }
       ]
