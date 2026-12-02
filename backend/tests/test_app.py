@@ -255,3 +255,17 @@ def test_query_retrieves_candidates_then_reranks_to_requested_top_k(monkeypatch)
     assert response.status_code == 200
     assert calls == {"retrieve_top_k": 20, "candidate_count": 20, "rerank_top_k": 5}
     assert len(response.json()["sources"]) == 5
+
+
+def test_normalize_query_expands_severity_shorthand_case_insensitively():
+    assert api.normalize_query_for_retrieval("What is the Sev2 alert SLA?") == (
+        "What is the severity two alert SLA?"
+    )
+    assert api.normalize_query_for_retrieval("Compare SEV-1 and sev3 incidents") == (
+        "Compare severity one and severity three incidents"
+    )
+
+
+def test_normalize_query_leaves_unrelated_terms_unchanged():
+    question = "What is the acknowledgement SLA for a production alert?"
+    assert api.normalize_query_for_retrieval(question) == question
