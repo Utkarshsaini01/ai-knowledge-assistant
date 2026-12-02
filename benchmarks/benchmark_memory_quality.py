@@ -17,7 +17,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from app.memory_evaluation import evaluate_memory_dataset  # noqa: E402
-from app.memory_safety import sanitize_memory_summary, user_only_transcript  # noqa: E402
+from app.memory_safety import merge_explicit_user_facts, sanitize_memory_summary, user_only_transcript  # noqa: E402
 
 DATASET_PATH = Path(__file__).with_name("memory_quality_dataset.json")
 
@@ -49,7 +49,7 @@ def summarize_with_ollama(transcript: str, model: str, base_url: str, timeout: f
     response.raise_for_status()
     elapsed_ms = (time.perf_counter() - started) * 1000
     summary = response.json().get("response", "").strip()
-    summary = sanitize_memory_summary(summary, user_messages)
+    summary = merge_explicit_user_facts(summary, user_messages)
     # An empty safe summary is a valid benchmark outcome: score it as zero recall
     # and continue, rather than aborting the remaining cases.
     return summary, elapsed_ms
