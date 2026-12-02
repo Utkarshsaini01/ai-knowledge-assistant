@@ -11,9 +11,9 @@ jobs:
       run:
         working-directory: backend
     steps:
-      # This repository uses Git's SHA-256 object format. Initialize the
-      # checkout with the matching format instead of actions/checkout's SHA-1 default.
+      # Repository uses Git SHA-256 object format; initialize matching checkout.
       - name: Checkout SHA-256 repository
+        working-directory: .
         run: |
           git init --object-format=sha256
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
