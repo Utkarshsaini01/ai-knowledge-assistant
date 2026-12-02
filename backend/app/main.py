@@ -166,9 +166,9 @@ HYBRID_RETRIEVAL_SQL = """
                 c.embedding <=> %s AS distance,
                 1 - (c.embedding <=> %s) AS similarity
             FROM document_chunks c
+            ORDER BY c.embedding <=> %s
+            LIMIT %s
         ) AS ranked
-        ORDER BY ranked.distance, ranked.id
-        LIMIT %s
     ),
     keyword_candidates AS (
         SELECT ranked.id,
@@ -217,6 +217,7 @@ def retrieve_with_cursor(cur, vector: list[float], question: str, top_k: int) ->
     """Run the production hybrid SQL on an existing database cursor."""
     candidate_limit = max(20, top_k * 4)
     params = (
+        Vector(vector),
         Vector(vector),
         Vector(vector),
         candidate_limit,
