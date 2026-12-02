@@ -654,6 +654,40 @@ def test_unhelpful_answer_detection_accepts_individually_supported_facts():
     assert not api._generated_answer_is_unhelpful(question, answer, sources)
 
 
+def test_answer_with_ollama_falls_back_when_model_blends_unrelated_facts(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "response": (
+                    "A rollback plan is necessary for a severity-one production incident. "
+                    "[Source 1]"
+                )
+            }
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    sources = [{
+        "filename": "demo-handbook.txt",
+        "page": None,
+        "snippet": (
+            "For a severity-one incident, the on-call engineer must acknowledge the alert "
+            "within five minutes and notify the incident commander. "
+            "Production deployments require an approved pull request and a rollback plan."
+        ),
+    }]
+
+    answer = api.answer_with_ollama(
+        "What is required for a severity-one production incident?",
+        sources,
+    )
+
+    assert "rollback plan" not in answer
+    assert "acknowledge the alert within five minutes" in answer
+    assert "[Source 1]" in answer
+
+
 def test_unhelpful_answer_detection_preserves_explicit_abstention():
     assert not api._generated_answer_is_unhelpful(
         "How many paid sick-leave days are provided?",
