@@ -319,7 +319,8 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
     answer = re.sub(r"\[Source\s+(\d+)\]", keep_valid, answer).strip()
     has_citation = re.search(r"\[Source\s+\d+\]", answer)
     is_abstention = re.search(
-        r"\b(?:does not specify|doesn't specify|not specified|does not state|"
+        r"\b(?:does not specify|do not specify|doesn't specify|don't specify|"
+        r"does not specifically mention|not specified|does not state|do not state|"
         r"doesn't state|couldn't find relevant information|no relevant information)\b",
         answer,
         flags=re.IGNORECASE,
@@ -599,26 +600,78 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
     return " ".join(unique)
 
 
-def _generated_answer_is_unhelpful(question: str, answer: str) -> bool:
+def _number_unit_facts(text: str) -> set[tuple[int, str]]:
+    """Extract simple numeric quantities with units from answer/evidence text."""
+    import re
+
+    words = {
+        "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
+        "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+        "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+        "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+        "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30,
+    }
+    alternatives = "|".join(sorted(words, key=len, reverse=True))
+    pattern = rf"\b(\d+|{alternatives})\s+(?:business\s+)?(minutes?|days?|hours?|weeks?|months?|years?)\b"
+    facts = set()
+    for match in re.finditer(pattern, text.casefold()):
+        raw_number, raw_unit = match.groups()
+        number = int(raw_number) if raw_number.isdigit() else words[raw_number]
+        facts.add((number, raw_unit.rstrip("s")))
+    return facts
+
+
+def _answer_has_numeric_evidence_conflict(
+    question: str, answer: str, sources: list[dict]
+) -> bool:
+    """Reject changed or omitted quantities when the question asks for a numeric fact."""
+    query_terms = _answer_terms(question)
+    asks_for_quantity = bool(
+        {"many", "quickly", "far", "long", "often", "duration"} & query_terms
+    ) or bool({"day", "minute", "hour", "week", "month", "year"} & query_terms)
+    if not asks_for_quantity:
+        return False
+
+    import re
+    candidates = []
+    for source in sources:
+        for sentence in re.split(r"(?<=[.!?])\s+", source.get("snippet", "").strip()):
+            terms = _answer_terms(sentence)
+            overlap = query_terms & terms
+            facts = _number_unit_facts(sentence)
+            if len(overlap) >= 2 and facts:
+                candidates.append((len(overlap) / max(1, len(query_terms)), len(overlap), facts))
+    if not candidates:
+        return False
+    candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    best_score, best_overlap, expected_facts = candidates[0]
+    if best_overlap < 2 or best_score < 0.2:
+        return False
+    return not expected_facts.issubset(_number_unit_facts(answer))
+
+
+def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dict] | None = None) -> bool:
     """Detect metadata-only or query-irrelevant model output."""
     import re
 
     abstention_match = re.search(
-        r"\b(?:does not specify|doesn't specify|not specified|does not state|"
+        r"\b(?:does not specify|do not specify|doesn't specify|don't specify|"
+        r"does not specifically mention|not specified|does not state|do not state|"
         r"doesn't state|couldn't find relevant information|no relevant information)\b",
         answer,
         flags=re.IGNORECASE,
     )
     if abstention_match:
-        # A disclaimer does not make an answer safe if the model then invents
-        # an exception or maps a different policy to the requested policy.
-        unsupported_bridge = re.search(
-            r"\b(?:however|but|although|it does mention|this means|therefore|"
-            r"so|which is a type of|includes time off)\b",
-            answer[abstention_match.end():],
-            flags=re.IGNORECASE,
+        # A disclaimer does not make an answer safe if it then adds an unsupported
+        # explanation or maps a different policy to the requested policy.
+        tail = answer[abstention_match.end():].casefold()
+        unsupported_bridges = (
+            "however", "but", "although", "it does mention", "this means",
+            "therefore", "which is a type of", "includes time off",
         )
-        return bool(unsupported_bridge)
+        return any(bridge in tail for bridge in unsupported_bridges)
+    if _answer_has_numeric_evidence_conflict(question, answer, sources or []):
+        return True
     query_terms = _answer_terms(question)
     answer_terms = _answer_terms(answer)
     if not query_terms:
@@ -674,7 +727,7 @@ def answer_with_ollama(
         response = httpx.post(f"{OLLAMA_URL}/api/generate", json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False}, timeout=90)
         response.raise_for_status()
         result = response.json().get("response", "").strip()
-        if not result or _generated_answer_is_unhelpful(question, result):
+        if not result or _generated_answer_is_unhelpful(question, result, sources):
             result = build_extractive_answer(question, sources)
         return ensure_source_citations(result, sources)
     except (httpx.HTTPError, ValueError) as exc:
