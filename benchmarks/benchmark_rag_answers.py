@@ -148,12 +148,8 @@ def main() -> int:
         "reranking_p95": round(percentile(reranking_latencies, 95), 2),
         "generation_p50": round(percentile(generation_latencies, 50), 2),
         "generation_p95": round(percentile(generation_latencies, 95), 2),
-        "total_p50": round(percentile([
-            sum(item["latency_ms"].values()) for item in query_results
-        ], 50), 2),
-        "total_p95": round(percentile([
-            sum(item["latency_ms"].values()) for item in query_results
-        ], 95), 2),
+        "total_p50": round(percentile([item["latency_ms"]["total"] for item in query_results], 50), 2),
+        "total_p95": round(percentile([item["latency_ms"]["total"] for item in query_results], 95), 2),
     }
     report = {
         "dataset_version": dataset["version"],
