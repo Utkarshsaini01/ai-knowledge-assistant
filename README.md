@@ -7,7 +7,8 @@ A local-first Retrieval-Augmented Generation (RAG) application for asking questi
 - PDF and UTF-8 TXT extraction
 - Overlapping chunking with page metadata
 - Local sentence-transformer embeddings (384 dimensions)
-- PostgreSQL + pgvector cosine-similarity retrieval
+- PostgreSQL + pgvector cosine-similarity retrieval with full-text hybrid RRF
+- Cross-encoder reranking of retrieved chunks before answer generation
 - Local LLM generation through Ollama
 - Source references returned with answers
 - React chat UI with document library
@@ -41,11 +42,11 @@ The embedding model downloads on first upload and may take time initially.
 - `POST /documents` — multipart PDF/TXT upload
 - `POST /query` — retrieve relevant chunks and generate an answer
 
-Query responses include numbered `source_id` values that map to `[Source N]` citations in the answer. If the local model omits citation markers, the API adds a source footer using only the chunks returned by retrieval; it never invents a source identifier.
+Query responses include cross-encoder `rerank_score` values for the selected source chunks and numbered `source_id` values that map to `[Source N]` citations in the answer. If the local model omits citation markers, the API adds a source footer using only the chunks returned by retrieval; it never invents a source identifier.
 
 ## Retrieval benchmark
 
-A reproducible synthetic retrieval benchmark is provided in `benchmarks/`. It reports Recall@5 and MRR separately from model-load and query-embedding latency. See [benchmark instructions](benchmarks/README.md). The benchmark does not claim end-to-end answer accuracy.
+A reproducible synthetic retrieval benchmark is provided in `benchmarks/`. It compares semantic-only, hybrid RRF, and hybrid RRF + cross-encoder reranking using chunk- and document-level metrics, with SQL and reranker latency reported separately. See [benchmark instructions](benchmarks/README.md). The benchmark does not claim end-to-end answer accuracy.
 
 ## Cost safety
 No AWS resources or paid APIs are required for local development. Embeddings and inference run locally. Use synthetic or public documents for demos.
