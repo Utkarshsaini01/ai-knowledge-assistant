@@ -49,10 +49,11 @@ Requirements: Python 3.11+, Node.js 18+, Docker and Ollama.
    ```
 5. Open http://localhost:5173. API docs: http://localhost:8000/docs.
 
-The embedding model downloads on first upload and may take time initially. The cross-encoder reranker (`cross-encoder/ms-marco-MiniLM-L-6-v2` by default) downloads on the first query. Override it with the `RERANKER_MODEL` environment variable if needed.
+On backend startup, the embedding model, cross-encoder reranker, and configured Ollama model are warmed in a background thread. The API starts serving immediately while warm-up runs. Check `GET /models/status` to see each component's state (`pending`, `warming`, `ready`, `failed`, or `unavailable`). If Ollama is offline, the API still starts and reports a partial warm-up; generation requests will return the normal Ollama-unavailable error. Set `MODEL_WARMUP_ON_STARTUP=false` to disable automatic warm-up and load models on demand. Override model names with `EMBEDDING_MODEL`, `RERANKER_MODEL`, and `OLLAMA_MODEL`.
 
 ## API
 - `GET /health` — liveness check
+- `GET /models/status` — background embedding, reranker, and Ollama warm-up status
 - `GET /documents` — list indexed documents
 - `POST /documents` — multipart PDF/TXT upload
 - `DELETE /documents/{id}` — delete a document and its indexed chunks
