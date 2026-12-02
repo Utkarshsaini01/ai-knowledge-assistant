@@ -157,3 +157,27 @@ def test_extracts_text_from_pdf_pages(monkeypatch):
     assert api.extract_pages("handbook.pdf", b"%PDF-fake") == [
         (1, "PDF handbook content")
     ]
+
+def test_reciprocal_rank_fusion_boosts_documents_found_by_both_retrievers():
+    fused = api.reciprocal_rank_fusion(
+        ["semantic-only", "shared", "semantic-tail"],
+        ["shared", "keyword-only"],
+    )
+    assert fused[0]["document_id"] == "shared"
+    assert fused[0]["semantic_rank"] == 2
+    assert fused[0]["keyword_rank"] == 1
+    assert fused[0]["retrieval_score"] > fused[1]["retrieval_score"]
+
+
+def test_reciprocal_rank_fusion_deduplicates_each_ranked_list():
+    fused = api.reciprocal_rank_fusion(["doc-a", "doc-a"], ["doc-b"])
+    assert [item["document_id"] for item in fused] == ["doc-a", "doc-b"]
+    assert fused[0]["semantic_rank"] == 1
+
+
+def test_reciprocal_rank_fusion_rejects_negative_rank_constant():
+    try:
+        api.reciprocal_rank_fusion(["doc-a"], [], rank_constant=-1)
+        assert False, "Expected a negative rank constant to be rejected"
+    except ValueError as exc:
+        assert "rank_constant" in str(exc)
