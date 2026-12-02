@@ -342,6 +342,12 @@ def create_conversation() -> str:
     return conversation_id
 
 
+def conversation_exists(conversation_id: UUID) -> bool:
+    with db() as conn, conn.cursor() as cur:
+        cur.execute("SELECT 1 FROM conversations WHERE id = %s", (conversation_id,))
+        return cur.fetchone() is not None
+
+
 def get_conversation_history(conversation_id: UUID) -> list[dict]:
     with db() as conn, conn.cursor() as cur:
         cur.execute(
@@ -540,7 +546,10 @@ def query_documents(request: QueryRequest):
     try:
         ensure_schema()
         conversation_id = str(request.conversation_id) if request.conversation_id else create_conversation()
-        history = get_conversation_history(UUID(conversation_id))
+        conversation_uuid = UUID(conversation_id)
+        if request.conversation_id and not conversation_exists(conversation_uuid):
+            raise HTTPException(404, "Conversation not found")
+        history = get_conversation_history(conversation_uuid)
         retrieval_question = build_contextual_retrieval_query(request.question, history)
         vector = embed([retrieval_question])[0]
         candidate_k = max(20, request.top_k * 4)
