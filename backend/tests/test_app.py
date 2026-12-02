@@ -144,3 +144,16 @@ def test_nearest_rank_percentile_uses_ceiling_rank():
 
     assert percentile([1.0, 2.0, 3.0, 4.0], 95) == 4.0
     assert percentile([], 95) == 0.0
+
+def test_extracts_text_from_pdf_pages(monkeypatch):
+    class FakePage:
+        def extract_text(self):
+            return "PDF handbook content"
+
+    class FakeReader:
+        pages = [FakePage()]
+
+    monkeypatch.setattr(api, "PdfReader", lambda stream: FakeReader())
+    assert api.extract_pages("handbook.pdf", b"%PDF-fake") == [
+        (1, "PDF handbook content")
+    ]
