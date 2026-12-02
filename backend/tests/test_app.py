@@ -63,6 +63,7 @@ def test_query_returns_answer_and_sources(monkeypatch):
     monkeypatch.setattr(api, "embed", lambda texts: [[0.0] * 384])
     monkeypatch.setattr(api, "ensure_schema", lambda: None)
     monkeypatch.setattr(api, "retrieve", lambda vector, top_k, question="": [source])
+    monkeypatch.setattr(api, "rerank_sources", lambda question, sources, top_k: sources[:top_k])
     monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources: "Employees receive 20 days. [Source 1]")
     response = client.post("/query", json={"question": "How many annual leave days?"})
     assert response.status_code == 200
@@ -206,3 +207,51 @@ def test_retrieve_with_cursor_exposes_stable_chunk_metadata():
     assert results[0]["page"] == 2
     assert results[0]["snippet"] == "Relevant excerpt"
     assert results[0]["retrieval_method"] == "hybrid"
+
+
+
+def test_rerank_sources_sorts_by_cross_encoder_score_and_limits_results(monkeypatch):
+    class FakeCrossEncoder:
+        def predict(self, pairs, show_progress_bar=False):
+            assert len(pairs) == 3
+            assert pairs[0][0] == "Which policy applies?"
+            return [0.1, 0.9, 0.4]
+
+    sources = [
+        {"chunk_id": 1, "snippet": "First excerpt"},
+        {"chunk_id": 2, "snippet": "Best excerpt"},
+        {"chunk_id": 3, "snippet": "Middle excerpt"},
+    ]
+    monkeypatch.setattr(api, "cross_encoder_model", lambda: FakeCrossEncoder())
+
+    ranked = api.rerank_sources("Which policy applies?", sources, 2)
+
+    assert [item["chunk_id"] for item in ranked] == [2, 3]
+    assert ranked[0]["rerank_score"] == 0.9
+    assert ranked[0]["snippet"] == "Best excerpt"
+
+
+def test_rerank_sources_returns_empty_without_loading_model(monkeypatch):
+    def fail_if_loaded():
+        raise AssertionError("Model should not load for an empty candidate list")
+
+    monkeypatch.setattr(api, "cross_encoder_model", fail_if_loaded)
+    assert api.rerank_sources("Any question?", [], 5) == []
+
+
+def test_query_retrieves_candidates_then_reranks_to_requested_top_k(monkeypatch):
+    candidates = [{"chunk_id": i, "snippet": f"Excerpt {i}"} for i in range(20)]
+    selected = candidates[-5:]
+    calls = {}
+
+    monkeypatch.setattr(api, "embed", lambda texts: [[0.0] * 384])
+    monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "retrieve", lambda vector, top_k, question="": calls.update(retrieve_top_k=top_k) or candidates)
+    monkeypatch.setattr(api, "rerank_sources", lambda question, sources, top_k: calls.update(candidate_count=len(sources), rerank_top_k=top_k) or selected)
+    monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources: "Grounded answer. [Source 1]")
+
+    response = client.post("/query", json={"question": "Which policy applies?", "top_k": 5})
+
+    assert response.status_code == 200
+    assert calls == {"retrieve_top_k": 20, "candidate_count": 20, "rerank_top_k": 5}
+    assert len(response.json()["sources"]) == 5
