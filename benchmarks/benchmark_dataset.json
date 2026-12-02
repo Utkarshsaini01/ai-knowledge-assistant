@@ -1,6 +1,6 @@
 {
-  "version": "1.1",
-  "description": "Synthetic internal handbook corpus with direct and paraphrased retrieval queries. No real customer or company data.",
+  "version": "1.2",
+  "description": "Expanded synthetic handbook corpus with direct, paraphrased, and harder terminology-sensitive retrieval queries, including similar-topic negative candidates. No real customer or company data.",
   "documents": [
     {
       "id": "leave-policy",
@@ -41,6 +41,46 @@
     {
       "id": "deployment-process",
       "text": "Production deployments require passing CI checks, an approved pull request, and a rollback plan. Deployments should be monitored for error rate and latency after release."
+    },
+    {
+      "id": "access-reviews",
+      "text": "Privileged access to production systems must be reviewed every 90 days by the resource owner. Unused permissions must be revoked within one business day after review."
+    },
+    {
+      "id": "secret-rotation",
+      "text": "Service API keys and database passwords must be rotated every 90 days. Suspected exposed credentials must be revoked immediately and replaced through the approved secrets manager."
+    },
+    {
+      "id": "incident-severity-matrix",
+      "text": "Severity-one incidents require on-call acknowledgement within five minutes. Severity-two incidents require acknowledgement within fifteen minutes. The incident commander assigns severity based on customer impact."
+    },
+    {
+      "id": "postmortem-process",
+      "text": "A blameless post-incident review must be completed within two business days after a severity-one incident. The report records timeline, root causes, customer impact, and tracked corrective actions."
+    },
+    {
+      "id": "service-slo",
+      "text": "The customer-facing API has a monthly availability service-level objective of 99.9 percent. The error budget is the remaining permitted unavailability within that monthly target."
+    },
+    {
+      "id": "backup-recovery",
+      "text": "Production databases receive a full backup every 24 hours and incremental backups every 15 minutes. Backups are retained for 35 days and restoration tests run quarterly."
+    },
+    {
+      "id": "privacy-deletion",
+      "text": "Verified account deletion requests must be completed within 30 calendar days unless a legal hold applies. Deletion completion is recorded in the privacy audit log."
+    },
+    {
+      "id": "api-rate-limits",
+      "text": "The public API rate limit is 1000 requests per minute per client. Requests above the limit receive HTTP 429 and include a Retry-After response header."
+    },
+    {
+      "id": "deployment-freeze",
+      "text": "The standard production deployment freeze runs from December 15 through January 2. Emergency security fixes may proceed with incident commander approval."
+    },
+    {
+      "id": "customer-support-sla",
+      "text": "Customer-facing support tickets classified as P1 require an initial response within 15 minutes. P2 tickets require an initial response within one business hour; these are response targets, not on-call alert acknowledgement times."
     }
   ],
   "queries": [
@@ -186,6 +226,126 @@
       "question": "What safeguards are needed before releasing to production?",
       "relevant_document_ids": [
         "deployment-process"
+      ]
+    },
+    {
+      "question": "How often do owners need to re-certify elevated production permissions?",
+      "relevant_document_ids": [
+        "access-reviews"
+      ]
+    },
+    {
+      "question": "What is the deadline to remove unused privileged access after an audit?",
+      "relevant_document_ids": [
+        "access-reviews"
+      ]
+    },
+    {
+      "question": "How frequently must service credentials be changed?",
+      "relevant_document_ids": [
+        "secret-rotation"
+      ]
+    },
+    {
+      "question": "What should happen immediately if a service token leaks?",
+      "relevant_document_ids": [
+        "secret-rotation"
+      ]
+    },
+    {
+      "question": "What is the acknowledgement SLA for a Sev2 alert?",
+      "relevant_document_ids": [
+        "incident-severity-matrix"
+      ]
+    },
+    {
+      "question": "Who decides whether a production incident is severity one or two?",
+      "relevant_document_ids": [
+        "incident-severity-matrix"
+      ]
+    },
+    {
+      "question": "How soon must the blameless review be published after a P1 outage?",
+      "relevant_document_ids": [
+        "postmortem-process"
+      ]
+    },
+    {
+      "question": "Which details belong in the incident retrospective?",
+      "relevant_document_ids": [
+        "postmortem-process"
+      ]
+    },
+    {
+      "question": "What monthly uptime objective applies to the customer API?",
+      "relevant_document_ids": [
+        "service-slo"
+      ]
+    },
+    {
+      "question": "How is the remaining availability allowance measured?",
+      "relevant_document_ids": [
+        "service-slo"
+      ]
+    },
+    {
+      "question": "How often are database incrementals taken, and for how long are backups kept?",
+      "relevant_document_ids": [
+        "backup-recovery"
+      ]
+    },
+    {
+      "question": "When do we test restoring production database backups?",
+      "relevant_document_ids": [
+        "backup-recovery"
+      ]
+    },
+    {
+      "question": "What is the maximum time to fulfill a verified privacy erasure request?",
+      "relevant_document_ids": [
+        "privacy-deletion"
+      ]
+    },
+    {
+      "question": "Can an account be retained after a deletion request?",
+      "relevant_document_ids": [
+        "privacy-deletion"
+      ]
+    },
+    {
+      "question": "Which status code and header are returned when a client is throttled?",
+      "relevant_document_ids": [
+        "api-rate-limits"
+      ]
+    },
+    {
+      "question": "What is the per-client request quota over a 60-second window?",
+      "relevant_document_ids": [
+        "api-rate-limits"
+      ]
+    },
+    {
+      "question": "During which dates are routine production releases paused?",
+      "relevant_document_ids": [
+        "deployment-freeze"
+      ]
+    },
+    {
+      "question": "Who can authorize a security hotfix during the year-end freeze?",
+      "relevant_document_ids": [
+        "deployment-freeze"
+      ]
+    },
+    {
+      "question": "What is the customer-facing first-response target for a P1 support case?",
+      "relevant_document_ids": [
+        "customer-support-sla"
+      ]
+    },
+    {
+      "question": "How quickly should support respond to a P2 ticket?",
+      "relevant_document_ids": [
+        "customer-support-sla"
       ]
     }
   ]
