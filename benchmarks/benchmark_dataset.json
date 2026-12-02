@@ -1,0 +1,120 @@
+{
+  "version": "1.0",
+  "description": "Synthetic internal handbook corpus for repeatable retrieval evaluation. No real customer or company data.",
+  "documents": [
+    {
+      "id": "leave-policy",
+      "text": "Employees receive 20 days of paid annual leave per calendar year. Leave requests should be submitted at least five business days in advance. Sick leave can be reported to the manager on the day of absence."
+    },
+    {
+      "id": "security-policy",
+      "text": "All employees must enable multi-factor authentication on company accounts. Production credentials must be stored in the approved secrets manager and must never be committed to source control."
+    },
+    {
+      "id": "expense-policy",
+      "text": "Business travel expenses must be submitted within 30 days of the trip. Receipts are required for individual expenses above 25 dollars. Personal purchases are not reimbursable."
+    },
+    {
+      "id": "incident-response",
+      "text": "For a severity-one production incident, the on-call engineer must acknowledge the alert within five minutes, open an incident channel, and notify the incident commander."
+    },
+    {
+      "id": "remote-work",
+      "text": "Remote employees should keep their calendar availability current and attend the weekly team sync. Company devices must use the approved VPN when accessing internal systems."
+    },
+    {
+      "id": "api-guidelines",
+      "text": "Public REST APIs must use versioned paths, validate request payloads, return consistent error objects, and document rate limits. Breaking changes require a new API version."
+    },
+    {
+      "id": "onboarding",
+      "text": "New engineers receive repository access, a development environment guide, and a mentor during their first week. Access to production systems requires manager approval."
+    },
+    {
+      "id": "data-retention",
+      "text": "Application logs are retained for 30 days in the standard environment. Security audit logs are retained for 365 days and access is restricted to authorized security personnel."
+    },
+    {
+      "id": "support-escalation",
+      "text": "Customer support tickets that remain unresolved for more than four business hours should be escalated to the engineering on-call rotation with reproduction steps and request identifiers."
+    },
+    {
+      "id": "deployment-process",
+      "text": "Production deployments require passing CI checks, an approved pull request, and a rollback plan. Deployments should be monitored for error rate and latency after release."
+    }
+  ],
+  "queries": [
+    {
+      "question": "How many paid annual leave days do employees receive?",
+      "relevant_document_ids": [
+        "leave-policy"
+      ]
+    },
+    {
+      "question": "When should someone submit a leave request?",
+      "relevant_document_ids": [
+        "leave-policy"
+      ]
+    },
+    {
+      "question": "What is required to secure company accounts?",
+      "relevant_document_ids": [
+        "security-policy"
+      ]
+    },
+    {
+      "question": "Where should production credentials be stored?",
+      "relevant_document_ids": [
+        "security-policy"
+      ]
+    },
+    {
+      "question": "How long do employees have to submit travel expenses?",
+      "relevant_document_ids": [
+        "expense-policy"
+      ]
+    },
+    {
+      "question": "What is the response time for a severity one incident alert?",
+      "relevant_document_ids": [
+        "incident-response"
+      ]
+    },
+    {
+      "question": "What should remote employees use to access internal systems?",
+      "relevant_document_ids": [
+        "remote-work"
+      ]
+    },
+    {
+      "question": "How should public REST APIs handle breaking changes?",
+      "relevant_document_ids": [
+        "api-guidelines"
+      ]
+    },
+    {
+      "question": "What support is provided to new engineers in their first week?",
+      "relevant_document_ids": [
+        "onboarding"
+      ]
+    },
+    {
+      "question": "How long are security audit logs retained?",
+      "relevant_document_ids": [
+        "data-retention"
+      ]
+    },
+    {
+      "question": "When should a customer support ticket be escalated to engineering?",
+      "relevant_document_ids": [
+        "support-escalation"
+      ]
+    },
+    {
+      "question": "What must be in place before a production deployment?",
+      "relevant_document_ids": [
+        "deployment-process"
+      ]
+    }
+  ]
+}

@@ -41,6 +41,10 @@ The embedding model downloads on first upload and may take time initially.
 - `POST /documents` — multipart PDF/TXT upload
 - `POST /query` — retrieve relevant chunks and generate an answer
 
+## Retrieval benchmark
+
+A reproducible synthetic retrieval benchmark is provided in `benchmarks/`. It reports Recall@5 and MRR separately from model-load and query-embedding latency. See [benchmark instructions](benchmarks/README.md). The benchmark does not claim end-to-end answer accuracy.
+
 ## Cost safety
 No AWS resources or paid APIs are required for local development. Embeddings and inference run locally. Use synthetic or public documents for demos.
 

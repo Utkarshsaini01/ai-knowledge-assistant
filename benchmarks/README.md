@@ -1,10 +1,14 @@
-# Benchmark plan
+# Retrieval benchmark
 
-Do not publish resume metrics until the benchmark runner has been executed and results are reproducible.
+Run from the repository root after installing the AI runtime dependencies:
 
-- **Recall@5:** labelled queries with a relevant chunk in the top five / total labelled queries.
-- **Answer correctness:** manually review generated answers against expected answers and citation support.
-- **Latency:** report warm and cold P50/P95 separately; split embedding, retrieval and generation.
-- **Cost:** local inference has no per-token API charge; record model and hardware configuration.
+```bash
+cd backend
+pip install -r requirements-ai.txt
+cd ..
+python benchmarks/benchmark_retrieval.py
+```
 
-A fixed labelled dataset and benchmark runner are the next evaluation milestone.
+The runner uses a versioned synthetic handbook corpus and local sentence-transformer embeddings. It reports Recall@5, MRR, cold model-load time, and query-embedding P50/P95 latency. It writes `latest_results.json`.
+
+The current benchmark measures semantic retrieval only; it does not measure database latency or answer correctness. Do not present it as end-to-end RAG accuracy. Record hardware and repeat runs before using any result in a resume.
