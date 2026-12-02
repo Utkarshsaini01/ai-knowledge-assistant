@@ -9,10 +9,14 @@ FastAPI
     |-- overlapping text chunking
     |-- local sentence-transformer embeddings (384 dimensions)
     |-- Hybrid retrieval: pgvector cosine-similarity + PostgreSQL English full-text search, fused with reciprocal rank fusion (RRF)
-    |-- Ollama grounded answer generation
+    |-- Load recent conversation turns
+    |-- Context-aware query construction for follow-ups
+    |-- Cross-encoder reranking
+    |-- Ollama grounded answer generation with history as context only
+    |-- Persist user/assistant turns and source metadata
     |
     v
-PostgreSQL + pgvector
+PostgreSQL + pgvector + conversations
 ```
 
 ## Engineering decisions
@@ -21,5 +25,8 @@ PostgreSQL + pgvector
 - Each chunk retains document ID, filename and page metadata for traceable citations.
 - Query responses number retrieved chunks and constrain displayed source citations to that retrieved set; missing model citations receive a transparent source footer.
 - Retrieval is independently testable from generation.
+- Conversations and messages are stored separately from document records; deleting a conversation cascades only to its messages.
+- Recent conversation turns help resolve follow-up questions, but are never treated as evidence; current retrieved document chunks remain the source of factual citations.
+- Conversation history is bounded to recent turns to keep prompts and retrieval queries controlled.
 - Uploads have a configurable size limit; only PDF and UTF-8 TXT are accepted.
 - This MVP has no authentication or tenant isolation; do not expose it with private documents.
