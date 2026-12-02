@@ -5,8 +5,10 @@ const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 export default function App() {
   const [documents,setDocuments]=useState([]),[conversations,setConversations]=useState([]),[activeConversationId,setActiveConversationId]=useState(null);
   const [question,setQuestion]=useState(""),[messages,setMessages]=useState([]),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[deletingDocumentId,setDeletingDocumentId]=useState(null),[error,setError]=useState("");
-  const fileRef=useRef(null),conversationRef=useRef(null);\n  const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
-  useEffect(()=>{if(conversationRef.current)conversationRef.current.scrollTop=conversationRef.current.scrollHeight},[messages,busy]);\n  async function refresh(){try{const r=await fetch(`${API}/documents`);if(r.ok)setDocuments(await r.json())}catch{}}
+  const fileRef=useRef(null),conversationRef=useRef(null);
+  const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
+  useEffect(()=>{if(conversationRef.current)conversationRef.current.scrollTop=conversationRef.current.scrollHeight},[messages,busy]);
+  async function refresh(){try{const r=await fetch(`${API}/documents`);if(r.ok)setDocuments(await r.json())}catch{}}
   async function refreshConversations(){try{const r=await fetch(`${API}/conversations`);if(r.ok)setConversations(await r.json())}catch{}}
   async function loadConversation(id){
     try{const r=await fetch(`${API}/conversations/${id}`);const d=await r.json();if(!r.ok)throw Error(d.detail||"Could not load conversation");setActiveConversationId(id);setMessages(d.messages||[]);setMobileMenuOpen(false);setError("")}
