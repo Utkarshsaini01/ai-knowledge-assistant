@@ -72,7 +72,7 @@ def extract_pages(filename: str, content: bytes) -> list[tuple[int | None, str]]
                 text = page.extract_text() or ""
                 if text.strip():
                     result.append((page_no, text))
-            return ensure_source_citations(result, sources)
+            return result
         except Exception as exc:
             raise ValueError("Could not read PDF; it may be encrypted or invalid") from exc
     raise ValueError("Unsupported file type. Upload a PDF or TXT file.")
