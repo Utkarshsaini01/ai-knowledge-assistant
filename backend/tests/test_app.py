@@ -239,21 +239,47 @@ def test_rerank_sources_returns_empty_without_loading_model(monkeypatch):
     assert api.rerank_sources("Any question?", [], 5) == []
 
 
-def test_query_retrieves_candidates_then_reranks_to_requested_top_k(monkeypatch):
+def test_query_normalizes_shorthand_before_retrieval_and_reranking(monkeypatch):
     candidates = [{"chunk_id": i, "snippet": f"Excerpt {i}"} for i in range(20)]
     selected = candidates[-5:]
     calls = {}
 
-    monkeypatch.setattr(api, "embed", lambda texts: [[0.0] * 384])
-    monkeypatch.setattr(api, "ensure_schema", lambda: None)
-    monkeypatch.setattr(api, "retrieve", lambda vector, top_k, question="": calls.update(retrieve_top_k=top_k) or candidates)
-    monkeypatch.setattr(api, "rerank_sources", lambda question, sources, top_k: calls.update(candidate_count=len(sources), rerank_top_k=top_k) or selected)
-    monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources: "Grounded answer. [Source 1]")
+    def fake_embed(texts):
+        calls["embedded_question"] = texts[0]
+        return [[0.0] * 384]
 
-    response = client.post("/query", json={"question": "Which policy applies?", "top_k": 5})
+    def fake_retrieve(vector, top_k, question=""):
+        calls.update(retrieve_top_k=top_k, retrieval_question=question)
+        return candidates
+
+    def fake_rerank(question, sources, top_k):
+        calls.update(rerank_question=question, candidate_count=len(sources), rerank_top_k=top_k)
+        return selected
+
+    def fake_answer(question, sources):
+        calls["answer_question"] = question
+        return "Grounded answer. [Source 1]"
+
+    monkeypatch.setattr(api, "embed", fake_embed)
+    monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "retrieve", fake_retrieve)
+    monkeypatch.setattr(api, "rerank_sources", fake_rerank)
+    monkeypatch.setattr(api, "answer_with_ollama", fake_answer)
+
+    original_question = "What is the acknowledgement SLA for a Sev2 alert?"
+    normalized_question = "What is the acknowledgement SLA for a severity two alert?"
+    response = client.post("/query", json={"question": original_question, "top_k": 5})
 
     assert response.status_code == 200
-    assert calls == {"retrieve_top_k": 20, "candidate_count": 20, "rerank_top_k": 5}
+    assert calls == {
+        "embedded_question": normalized_question,
+        "retrieve_top_k": 20,
+        "retrieval_question": normalized_question,
+        "rerank_question": normalized_question,
+        "candidate_count": 20,
+        "rerank_top_k": 5,
+        "answer_question": original_question,
+    }
     assert len(response.json()["sources"]) == 5
 
 
