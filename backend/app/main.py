@@ -562,6 +562,8 @@ def query_documents(request: QueryRequest):
         ]
         save_conversation_turn(conversation_id, request.question, answer, numbered_sources)
         return {"answer": answer, "sources": numbered_sources, "conversation_id": conversation_id}
+    except HTTPException:
+        raise
     except RuntimeError as exc:
         logger.exception("Query generation failed")
         raise HTTPException(503, str(exc)) from exc
