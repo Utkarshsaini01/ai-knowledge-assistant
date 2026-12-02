@@ -365,3 +365,34 @@ def test_answer_prompt_uses_history_only_as_context_not_evidence(monkeypatch):
     assert "RECENT CONVERSATION (context only; not evidence)" in calls["prompt"]
     assert "Employees receive 20 days." in calls["prompt"]
     assert answer.endswith("[Source 1]")
+
+
+
+def test_query_uses_saved_history_to_expand_followup_retrieval(monkeypatch):
+    conversation_id = "00000000-0000-0000-0000-000000000002"
+    history = [
+        {"role": "user", "content": "What is the annual leave policy?"},
+        {"role": "assistant", "content": "Employees receive 20 paid days."},
+    ]
+    calls = {}
+    source = {"document_id": "doc-1", "filename": "handbook.txt",
+              "page": None, "snippet": "Annual leave is 20 days.", "similarity": 0.9}
+
+    monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "conversation_exists", lambda value: True)
+    monkeypatch.setattr(api, "get_conversation_history", lambda value: history)
+    monkeypatch.setattr(api, "embed", lambda texts: calls.update(query=texts[0]) or [[0.0] * 384])
+    monkeypatch.setattr(api, "retrieve", lambda vector, top_k, question="": calls.update(retrieval=question) or [source])
+    monkeypatch.setattr(api, "rerank_sources", lambda question, sources, top_k: sources)
+    monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources, previous=None: "Grounded. [Source 1]")
+    monkeypatch.setattr(api, "save_conversation_turn", lambda *args: None)
+
+    response = client.post(
+        "/query",
+        json={"question": "What about carry forward?", "conversation_id": conversation_id},
+    )
+
+    assert response.status_code == 200
+    assert "annual leave policy" in calls["query"]
+    assert "20 paid days" in calls["query"]
+    assert "What about carry forward?" in calls["retrieval"]
