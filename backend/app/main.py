@@ -108,6 +108,8 @@ def ensure_schema():
             UNIQUE(document_id, chunk_index))""")
         cur.execute("""CREATE INDEX IF NOT EXISTS document_chunks_embedding_idx
             ON document_chunks USING hnsw (embedding vector_cosine_ops)""")
+        cur.execute("""CREATE INDEX IF NOT EXISTS document_chunks_content_fts_idx
+            ON document_chunks USING GIN (to_tsvector('english', content))""")
 
 
 def save_document(filename: str, content_type: str, chunks: list[dict]) -> str:
@@ -120,14 +122,122 @@ def save_document(filename: str, content_type: str, chunks: list[dict]) -> str:
     return doc_id
 
 
+def reciprocal_rank_fusion(
+    semantic_ranked_ids: list[str],
+    keyword_ranked_ids: list[str],
+    *,
+    rank_constant: int = 60,
+) -> list[dict]:
+    """Fuse ranked candidate lists without comparing incomparable raw scores."""
+    if rank_constant < 0:
+        raise ValueError("rank_constant must be non-negative")
+
+    scores: dict[str, dict] = {}
+    for ranking_name, ranked_ids in (
+        ("semantic_rank", semantic_ranked_ids),
+        ("keyword_rank", keyword_ranked_ids),
+    ):
+        seen = set()
+        for rank, item_id in enumerate(ranked_ids, start=1):
+            if item_id in seen:
+                continue
+            seen.add(item_id)
+            item = scores.setdefault(item_id, {
+                "document_id": item_id,
+                "semantic_rank": None,
+                "keyword_rank": None,
+                "retrieval_score": 0.0,
+            })
+            item[ranking_name] = rank
+            item["retrieval_score"] += 1.0 / (rank_constant + rank)
+
+    return sorted(
+        scores.values(),
+        key=lambda item: (-item["retrieval_score"], item["document_id"]),
+    )
+
+
 def retrieve(vector: list[float], top_k: int) -> list[dict]:
+    """Retrieve with semantic and PostgreSQL full-text candidates, fused via RRF."""
+    candidate_limit = max(20, top_k * 4)
+    query = """
+        WITH semantic_candidates AS (
+            SELECT ranked.id, ranked.similarity,
+                ROW_NUMBER() OVER (ORDER BY ranked.distance, ranked.id) AS semantic_rank
+            FROM (
+                SELECT c.id,
+                    c.embedding <=> %s AS distance,
+                    1 - (c.embedding <=> %s) AS similarity
+                FROM document_chunks c
+            ) AS ranked
+            ORDER BY ranked.distance, ranked.id
+            LIMIT %s
+        ),
+        keyword_candidates AS (
+            SELECT ranked.id,
+                ROW_NUMBER() OVER (ORDER BY ranked.keyword_score DESC, ranked.id) AS keyword_rank
+            FROM (
+                SELECT c.id,
+                    ts_rank_cd(
+                        to_tsvector('english', c.content),
+                        websearch_to_tsquery('english', %s)
+                    ) AS keyword_score
+                FROM document_chunks c
+                WHERE to_tsvector('english', c.content)
+                    @@ websearch_to_tsquery('english', %s)
+            ) AS ranked
+            ORDER BY ranked.keyword_score DESC, ranked.id
+            LIMIT %s
+        ),
+        fused_candidates AS (
+            SELECT
+                COALESCE(s.id, k.id) AS chunk_id,
+                s.similarity,
+                s.semantic_rank,
+                k.keyword_rank,
+                COALESCE(1.0 / (60 + s.semantic_rank), 0)
+                    + COALESCE(1.0 / (60 + k.keyword_rank), 0) AS retrieval_score
+            FROM semantic_candidates s
+            FULL OUTER JOIN keyword_candidates k ON k.id = s.id
+        )
+        SELECT d.id, d.filename, c.page_number, c.content,
+            COALESCE(f.similarity, 0) AS similarity,
+            f.retrieval_score,
+            CASE
+                WHEN f.semantic_rank IS NOT NULL AND f.keyword_rank IS NOT NULL THEN 'hybrid'
+                WHEN f.keyword_rank IS NOT NULL THEN 'keyword'
+                ELSE 'semantic'
+            END AS retrieval_method
+        FROM fused_candidates f
+        JOIN document_chunks c ON c.id = f.chunk_id
+        JOIN documents d ON d.id = c.document_id
+        ORDER BY f.retrieval_score DESC, c.id
+        LIMIT %s
+    """
+    params = (
+        Vector(vector),
+        Vector(vector),
+        candidate_limit,
+        query,
+        query,
+        candidate_limit,
+        top_k,
+    )
     with db() as conn, conn.cursor() as cur:
-        cur.execute("""SELECT d.id, d.filename, c.page_number, c.content,
-            1 - (c.embedding <=> %s) AS similarity
-            FROM document_chunks c JOIN documents d ON d.id = c.document_id
-            ORDER BY c.embedding <=> %s LIMIT %s""", (Vector(vector), Vector(vector), top_k))
+        cur.execute(query, params)
         rows = cur.fetchall()
-    return [{"document_id": str(r[0]), "filename": r[1], "page": r[2], "snippet": r[3], "similarity": float(r[4])} for r in rows]
+    return [
+        {
+            "document_id": str(row[0]),
+            "filename": row[1],
+            "page": row[2],
+            "snippet": row[3],
+            "similarity": float(row[4]),
+            "retrieval_score": float(row[5]),
+            "retrieval_method": row[6],
+        }
+        for row in rows
+    ]
 
 
 def ensure_source_citations(answer: str, sources: list[dict]) -> str:
