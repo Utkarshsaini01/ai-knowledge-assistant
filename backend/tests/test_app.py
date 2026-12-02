@@ -660,3 +660,77 @@ def test_answer_with_ollama_replaces_mixed_abstention_and_unsupported_claim(monk
         }],
     )
     assert answer == "The provided documents do not specify this information."
+
+
+def test_unhelpful_answer_detection_rejects_claims_after_an_abstention():
+    question = "How many paid sick-leave days does the employee handbook provide?"
+    answer = (
+        'The handbook does not specifically mention "paid sick-leave days." '
+        'However, it does mention "Annual leave", which is a type of paid leave '
+        "that includes time off for illness."
+    )
+    assert api._generated_answer_is_unhelpful(question, answer)
+
+
+def test_answer_with_ollama_replaces_mixed_abstention_and_unsupported_claim(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "response": (
+                    "The handbook does not specifically mention paid sick-leave days. "
+                    "However, annual leave includes time off for illness. [Source 1]"
+                )
+            }
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    answer = api.answer_with_ollama(
+        "How many paid sick-leave days does the employee handbook provide?",
+        [{
+            "filename": "demo-handbook.txt",
+            "page": None,
+            "snippet": "Employees receive 20 days of paid annual leave per calendar year.",
+        }],
+    )
+    assert answer == "The provided documents do not specify this information."
+
+
+def test_numeric_evidence_guard_rejects_changed_sla():
+    question = (
+        "For a severity-one production incident, how quickly must the on-call "
+        "engineer acknowledge the alert, and who must be notified?"
+    )
+    sources = [{
+        "filename": "demo-handbook.txt",
+        "snippet": (
+            "For a severity-one production incident, the on-call engineer must "
+            "acknowledge the alert within five minutes and notify the incident commander."
+        ),
+    }]
+    assert api._generated_answer_is_unhelpful(
+        question,
+        "The on-call engineer must acknowledge the alert within 15 minutes.",
+        sources,
+    )
+
+
+def test_numeric_evidence_guard_accepts_matching_quantity():
+    question = "How many days of paid annual leave do employees receive each calendar year?"
+    sources = [{
+        "snippet": "Employees receive 20 days of paid annual leave per calendar year."
+    }]
+    assert not api._generated_answer_is_unhelpful(
+        question,
+        "Employees receive 20 days of paid annual leave per calendar year.",
+        sources,
+    )
+
+
+def test_abstention_is_not_given_a_source_citation():
+    answer = api.ensure_source_citations(
+        "The provided documents do not specify this information.",
+        [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}],
+    )
+    assert answer == "The provided documents do not specify this information."
