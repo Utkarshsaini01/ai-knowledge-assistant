@@ -572,7 +572,12 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
     if candidates[0][1] < 2 or candidates[0][0] < 0.2:
         return "The provided documents do not specify this information."
 
-    selected = candidates[:max_sentences]
+    best_score = candidates[0][0]
+    relevant_candidates = [
+        item for item in candidates
+        if item[0] >= max(0.25, best_score * 0.45)
+    ]
+    selected = relevant_candidates[:max_sentences]
     selected_terms = set().union(*(_answer_terms(item[4]) for item in selected))
     distinction_terms = {
         "sick", "maternity", "paternity", "parental", "casual",
