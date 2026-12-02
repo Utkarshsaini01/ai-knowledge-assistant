@@ -9,7 +9,7 @@ cd ..
 python benchmarks/benchmark_retrieval.py
 ```
 
-The runner evaluates a versioned synthetic handbook corpus (10 documents and 24 direct/paraphrased queries) using local sentence-transformer embeddings.
+The runner evaluates a versioned synthetic handbook corpus (20 documents and 44 direct/paraphrased plus terminology-sensitive queries) using local sentence-transformer embeddings.
 
 It reports macro-averaged Recall@1/3/5, Precision@5, HitRate@5, MRR and nDCG@5, plus per-query first-relevant rank and missed queries. It also reports cold model-load time and query-embedding P50/P95 latency, and writes `latest_results.json`.
 
@@ -27,4 +27,4 @@ This second runner loads the same synthetic benchmark corpus into **session-loca
 
 The benchmark does not insert into, update, truncate, or delete any persistent application tables or uploaded documents. Temporary tables disappear when the benchmark connection closes. It requires the local PostgreSQL database configured by `DATABASE_URL` (defaults to the Docker Compose database).
 
-The corpus is deliberately small and synthetic (10 documents, 24 queries). Results are useful for validating SQL integration and directional comparison, not for claiming production retrieval accuracy or predicting latency at scale. Run multiple times on the same machine before comparing results.
+The corpus is deliberately small and synthetic (20 documents, 44 queries). Results are useful for validating SQL integration and directional comparison, not for claiming production retrieval accuracy or predicting latency at scale. Run multiple times on the same machine before comparing results.
