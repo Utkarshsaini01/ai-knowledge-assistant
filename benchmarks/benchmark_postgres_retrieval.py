@@ -162,6 +162,8 @@ def measure():
                 "hybrid_first_relevant_rank": hybrid_result["first_relevant_rank"],
                 "semantic_hit_at_5": bool(semantic_result["hit_rate_at_5"]),
                 "hybrid_hit_at_5": bool(hybrid_result["hit_rate_at_5"]),
+                "semantic_top_5": semantic_ids,
+                "hybrid_top_5": hybrid_ids,
             })
 
     semantic_aggregate = mean_metrics(semantic_metrics, METRIC_NAMES)
