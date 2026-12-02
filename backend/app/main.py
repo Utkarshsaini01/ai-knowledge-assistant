@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from pgvector.psycopg import register_vector
 from pypdf import PdfReader
-from app.memory_safety import merge_explicit_user_facts, sanitize_memory_summary
+from app.memory_safety import merge_explicit_user_facts
 
 logger = logging.getLogger("uvicorn.error")
 
