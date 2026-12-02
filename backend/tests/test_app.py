@@ -104,3 +104,43 @@ def test_query_numbers_sources_for_ui_citations(monkeypatch):
     response = client.post("/query", json={"question": "How many annual leave days?"})
     assert response.status_code == 200
     assert response.json()["sources"][0]["source_id"] == 1
+
+
+def test_retrieval_metrics_reward_relevant_documents_at_the_top():
+    from app.evaluation import evaluate_ranking
+
+    metrics = evaluate_ranking(
+        ["relevant-a", "irrelevant", "relevant-b"],
+        ["relevant-a", "relevant-b"],
+    )
+    assert metrics["recall_at_1"] == 0.5
+    assert metrics["recall_at_3"] == 1.0
+    assert metrics["reciprocal_rank"] == 1.0
+    assert metrics["ndcg_at_3"] > 0.9
+
+
+def test_retrieval_metrics_report_missed_relevant_documents():
+    from app.evaluation import evaluate_ranking
+
+    metrics = evaluate_ranking(["noise-a", "noise-b"], ["missing"])
+    assert metrics["recall_at_5"] == 0.0
+    assert metrics["hit_rate_at_5"] == 0.0
+    assert metrics["reciprocal_rank"] == 0.0
+    assert metrics["first_relevant_rank"] is None
+
+
+def test_retrieval_metrics_reject_empty_relevance_set():
+    from app.evaluation import evaluate_ranking
+
+    try:
+        evaluate_ranking(["doc-a"], [])
+        assert False, "Expected empty relevance set to be rejected"
+    except ValueError as exc:
+        assert "relevant document" in str(exc)
+
+
+def test_nearest_rank_percentile_uses_ceiling_rank():
+    from app.evaluation import percentile
+
+    assert percentile([1.0, 2.0, 3.0, 4.0], 95) == 4.0
+    assert percentile([], 95) == 0.0
