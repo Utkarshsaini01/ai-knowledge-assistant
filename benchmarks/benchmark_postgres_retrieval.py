@@ -10,7 +10,15 @@ sys.path.insert(0, str(BACKEND_ROOT))
 
 from pgvector import Vector
 
-from app.main import db, embed, embedding_model, retrieve_with_cursor
+from app.main import (
+    RERANKER_MODEL,
+    cross_encoder_model,
+    db,
+    embed,
+    embedding_model,
+    rerank_sources,
+    retrieve_with_cursor,
+)
 from app.evaluation import evaluate_ranking, mean_metrics, percentile
 
 DATASET = json.loads((ROOT / "benchmark_dataset.json").read_text(encoding="utf-8"))
@@ -161,6 +169,10 @@ def measure():
     embedding_model()
     model_load_seconds = time.perf_counter() - model_started
 
+    reranker_started = time.perf_counter()
+    cross_encoder_model()
+    reranker_load_seconds = time.perf_counter() - reranker_started
+
     with db() as conn, conn.cursor() as cur:
         documents_inserted, chunks_inserted, chunk_lookup = create_isolated_benchmark_tables(cur)
         cur.execute("SHOW server_version")
@@ -182,6 +194,9 @@ def measure():
         hybrid_chunk_metrics = []
         semantic_doc_metrics = []
         hybrid_doc_metrics = []
+        reranked_chunk_metrics = []
+        reranked_doc_metrics = []
+        reranker_latencies = []
         per_query = []
 
         for query, vector in prepared:
@@ -206,10 +221,26 @@ def measure():
             semantic_latencies.extend(semantic_samples)
             hybrid_latencies.extend(hybrid_samples)
 
+            rerank_samples = []
+            reranked_results = []
+            for _ in range(REPEATS):
+                started = time.perf_counter()
+                reranked_results = rerank_sources(
+                    query["question"], hybrid_results, CANDIDATE_K
+                )
+                rerank_samples.append(time.perf_counter() - started)
+            reranker_latencies.extend(rerank_samples)
+            reranked_chunks = [
+                {"chunk_id": item["chunk_id"], "document_id": item["document_id"]}
+                for item in reranked_results
+            ]
+
             semantic_chunk_ids = [chunk_lookup[item["chunk_id"]]["chunk_key"] for item in semantic_chunks]
             hybrid_chunk_ids = [chunk_lookup[item["chunk_id"]]["chunk_key"] for item in hybrid_chunks]
+            reranked_chunk_ids = [chunk_lookup[item["chunk_id"]]["chunk_key"] for item in reranked_chunks]
             semantic_doc_ids = unique_document_ranking(semantic_chunks)
             hybrid_doc_ids = unique_document_ranking(hybrid_chunks)
+            reranked_doc_ids = unique_document_ranking(reranked_chunks)
 
             semantic_chunk_result = evaluate_ranking(
                 semantic_chunk_ids, query["relevant_chunk_ids"], CUTOFFS
@@ -223,11 +254,19 @@ def measure():
             hybrid_doc_result = evaluate_ranking(
                 hybrid_doc_ids, query["relevant_document_ids"], CUTOFFS
             )
+            reranked_chunk_result = evaluate_ranking(
+                reranked_chunk_ids, query["relevant_chunk_ids"], CUTOFFS
+            )
+            reranked_doc_result = evaluate_ranking(
+                reranked_doc_ids, query["relevant_document_ids"], CUTOFFS
+            )
 
             semantic_chunk_metrics.append(semantic_chunk_result)
             hybrid_chunk_metrics.append(hybrid_chunk_result)
+            reranked_chunk_metrics.append(reranked_chunk_result)
             semantic_doc_metrics.append(semantic_doc_result)
             hybrid_doc_metrics.append(hybrid_doc_result)
+            reranked_doc_metrics.append(reranked_doc_result)
 
             per_query.append({
                 "question": query["question"],
@@ -235,16 +274,22 @@ def measure():
                 "hybrid_first_relevant_chunk_rank": hybrid_chunk_result["first_relevant_rank"],
                 "semantic_first_relevant_document_rank": semantic_doc_result["first_relevant_rank"],
                 "hybrid_first_relevant_document_rank": hybrid_doc_result["first_relevant_rank"],
+                "reranked_first_relevant_chunk_rank": reranked_chunk_result["first_relevant_rank"],
+                "reranked_first_relevant_document_rank": reranked_doc_result["first_relevant_rank"],
                 "semantic_top_5_chunks": semantic_chunk_ids[:TOP_K],
                 "hybrid_top_5_chunks": hybrid_chunk_ids[:TOP_K],
+                "reranked_top_5_chunks": reranked_chunk_ids[:TOP_K],
                 "semantic_top_5_documents": semantic_doc_ids[:TOP_K],
                 "hybrid_top_5_documents": hybrid_doc_ids[:TOP_K],
+                "reranked_top_5_documents": reranked_doc_ids[:TOP_K],
             })
 
     semantic_chunk_aggregate = mean_metrics(semantic_chunk_metrics, METRIC_NAMES)
     hybrid_chunk_aggregate = mean_metrics(hybrid_chunk_metrics, METRIC_NAMES)
+    reranked_chunk_aggregate = mean_metrics(reranked_chunk_metrics, METRIC_NAMES)
     semantic_doc_aggregate = mean_metrics(semantic_doc_metrics, METRIC_NAMES)
     hybrid_doc_aggregate = mean_metrics(hybrid_doc_metrics, METRIC_NAMES)
+    reranked_doc_aggregate = mean_metrics(reranked_doc_metrics, METRIC_NAMES)
 
     def metrics_payload(values):
         return {key: round(value, 4) for key, value in values.items()}
@@ -263,16 +308,25 @@ def measure():
         "chunk_ranking_metrics": {
             "semantic_only": metrics_payload(semantic_chunk_aggregate),
             "hybrid_rrf": metrics_payload(hybrid_chunk_aggregate),
+            "hybrid_rrf_cross_encoder": metrics_payload(reranked_chunk_aggregate),
         },
         "document_ranking_metrics": {
             "semantic_only": metrics_payload(semantic_doc_aggregate),
             "hybrid_rrf": metrics_payload(hybrid_doc_aggregate),
+            "hybrid_rrf_cross_encoder": metrics_payload(reranked_doc_aggregate),
         },
         "query_latency_ms": {
             "semantic_only_p50": round(percentile(semantic_latencies, 50) * 1000, 2),
             "semantic_only_p95": round(percentile(semantic_latencies, 95) * 1000, 2),
             "hybrid_rrf_p50": round(percentile(hybrid_latencies, 50) * 1000, 2),
             "hybrid_rrf_p95": round(percentile(hybrid_latencies, 95) * 1000, 2),
+            "cross_encoder_rerank_p50": round(percentile(reranker_latencies, 50) * 1000, 2),
+            "cross_encoder_rerank_p95": round(percentile(reranker_latencies, 95) * 1000, 2),
+        },
+        "reranker": {
+            "model": RERANKER_MODEL,
+            "model_load_seconds_cold": round(reranker_load_seconds, 4),
+            "candidate_chunks_scored_per_query": CANDIDATE_K,
         },
         "embedding": {
             "model_load_seconds_cold": round(model_load_seconds, 4),
