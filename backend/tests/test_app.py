@@ -62,9 +62,12 @@ def test_query_returns_answer_and_sources(monkeypatch):
     }
     monkeypatch.setattr(api, "embed", lambda texts: [[0.0] * 384])
     monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "create_conversation", lambda: "00000000-0000-0000-0000-000000000001")
+    monkeypatch.setattr(api, "get_conversation_history", lambda conversation_id: [])
+    monkeypatch.setattr(api, "save_conversation_turn", lambda *args: None)
     monkeypatch.setattr(api, "retrieve", lambda vector, top_k, question="": [source])
     monkeypatch.setattr(api, "rerank_sources", lambda question, sources, top_k: sources[:top_k])
-    monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources: "Employees receive 20 days. [Source 1]")
+    monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources, history=None: "Employees receive 20 days. [Source 1]")
     response = client.post("/query", json={"question": "How many annual leave days?"})
     assert response.status_code == 200
     assert response.json()["answer"].startswith("Employees receive 20 days")
@@ -100,8 +103,12 @@ def test_query_numbers_sources_for_ui_citations(monkeypatch):
     }
     monkeypatch.setattr(api, "embed", lambda texts: [[0.0] * 384])
     monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "create_conversation", lambda: "00000000-0000-0000-0000-000000000001")
+    monkeypatch.setattr(api, "get_conversation_history", lambda conversation_id: [])
+    monkeypatch.setattr(api, "save_conversation_turn", lambda *args: None)
     monkeypatch.setattr(api, "retrieve", lambda vector, top_k, question="": [source])
-    monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources: "20 days. [Source 1]")
+    monkeypatch.setattr(api, "rerank_sources", lambda question, sources, top_k: sources[:top_k])
+    monkeypatch.setattr(api, "answer_with_ollama", lambda question, sources, history=None: "20 days. [Source 1]")
     response = client.post("/query", json={"question": "How many annual leave days?"})
     assert response.status_code == 200
     assert response.json()["sources"][0]["source_id"] == 1
@@ -256,12 +263,15 @@ def test_query_normalizes_shorthand_before_retrieval_and_reranking(monkeypatch):
         calls.update(rerank_question=question, candidate_count=len(sources), rerank_top_k=top_k)
         return selected
 
-    def fake_answer(question, sources):
+    def fake_answer(question, sources, history=None):
         calls["answer_question"] = question
         return "Grounded answer. [Source 1]"
 
     monkeypatch.setattr(api, "embed", fake_embed)
     monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "create_conversation", lambda: "00000000-0000-0000-0000-000000000001")
+    monkeypatch.setattr(api, "get_conversation_history", lambda conversation_id: [])
+    monkeypatch.setattr(api, "save_conversation_turn", lambda *args: None)
     monkeypatch.setattr(api, "retrieve", fake_retrieve)
     monkeypatch.setattr(api, "rerank_sources", fake_rerank)
     monkeypatch.setattr(api, "answer_with_ollama", fake_answer)
@@ -295,3 +305,20 @@ def test_normalize_query_expands_severity_shorthand_case_insensitively():
 def test_normalize_query_leaves_unrelated_terms_unchanged():
     question = "What is the acknowledgement SLA for a production alert?"
     assert api.normalize_query_for_retrieval(question) == question
+
+
+
+def test_contextual_retrieval_query_uses_recent_turns_for_followups():
+    history = [
+        {"role": "user", "content": "What is the annual leave policy?"},
+        {"role": "assistant", "content": "Employees receive 20 paid days."},
+    ]
+    query = api.build_contextual_retrieval_query("What about carry forward?", history)
+    assert "annual leave policy" in query
+    assert "20 paid days" in query
+    assert "What about carry forward?" in query
+
+
+def test_contextual_retrieval_query_keeps_standalone_question_clean():
+    question = "What is the security policy?"
+    assert api.build_contextual_retrieval_query(question, []) == question
