@@ -108,21 +108,24 @@ def create_isolated_benchmark_tables(cur):
         CREATE INDEX benchmark_chunks_embedding_idx
         ON document_chunks USING hnsw (embedding vector_cosine_ops)
     """)
+    # The fixture has only 60 chunks; keep HNSW candidate exploration large enough
+    # that the candidate pool is not silently capped by the default ef_search.
+    cur.execute("SET LOCAL hnsw.ef_search = 100")
     cur.execute("""
         CREATE INDEX benchmark_chunks_content_fts_idx
         ON document_chunks USING GIN (to_tsvector('english', content))
     """)
 
+    chunk_key_by_doc_index = {
+        (doc["id"], chunk_index): chunk["id"]
+        for doc in DATASET["documents"]
+        for chunk_index, chunk in enumerate(doc["chunks"])
+    }
     cur.execute("SELECT id, document_id, chunk_index FROM document_chunks")
     chunk_lookup = {
         int(row[0]): {
             "document_id": str(row[1]),
-            "chunk_key": next(
-                chunk["id"]
-                for doc in DATASET["documents"] if doc["id"] == str(row[1])
-                for chunk_index, chunk in enumerate(doc["chunks"])
-                if chunk_index == row[2]
-            ),
+            "chunk_key": chunk_key_by_doc_index[(str(row[1]), row[2])],
         }
         for row in cur.fetchall()
     }
