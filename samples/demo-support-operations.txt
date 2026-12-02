@@ -1,0 +1,11 @@
+DEMO SUPPORT OPERATIONS GUIDE
+
+Ticket acknowledgement: Priority-one customer tickets must receive an initial acknowledgement within 15 minutes. Priority-two tickets must receive an initial acknowledgement within four business hours.
+
+Customer updates: For an active priority-one incident, the support owner must send a customer status update every 30 minutes until service is restored.
+
+Escalation: A priority-one ticket must be escalated to the incident commander immediately. A priority-two ticket is escalated to the support lead if it remains unresolved for one business day.
+
+Service restoration: After a customer-facing incident is resolved, the support owner must send a resolution summary within one business day.
+
+Coverage: Standard support hours are Monday through Friday, 09:00 to 18:00 local time.
