@@ -145,7 +145,11 @@ def ensure_schema():
         cur.execute("""CREATE TABLE IF NOT EXISTS conversations (
             id UUID PRIMARY KEY, title TEXT NOT NULL DEFAULT 'New conversation',
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            summary TEXT NOT NULL DEFAULT '',
+            summarized_through_message_id BIGINT NOT NULL DEFAULT 0)""")
+        cur.execute("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS summary TEXT NOT NULL DEFAULT ''")
+        cur.execute("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS summarized_through_message_id BIGINT NOT NULL DEFAULT 0")
         cur.execute("""CREATE TABLE IF NOT EXISTS conversation_messages (
             id BIGSERIAL PRIMARY KEY,
             conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
@@ -318,17 +322,27 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
     return answer
 
 
-def build_contextual_retrieval_query(question: str, history: list[dict]) -> str:
-    """Include recent turns so short follow-ups retrieve against their conversation context."""
+def build_contextual_retrieval_query(
+    question: str,
+    history: list[dict],
+    summary: str = "",
+) -> str:
+    """Use a durable conversation summary plus recent turns for follow-up retrieval."""
     recent = history[-6:]
-    if not recent:
+    context_parts = []
+    if summary.strip():
+        context_parts.append(f"Conversation summary (context only):\\n{summary[:4000]}")
+    if recent:
+        context_parts.append(
+            "Recent conversation:\\n" + "\\n".join(
+                f"{item['role'].capitalize()}: {item['content'][:1200]}"
+                for item in recent
+            )
+        )
+    if not context_parts:
         return normalize_query_for_retrieval(question)
-    context = "\n".join(
-        f"{item['role'].capitalize()}: {item['content'][:1200]}"
-        for item in recent
-    )
     return normalize_query_for_retrieval(
-        f"Recent conversation:\n{context}\nCurrent question: {question}"
+        "\\n\\n".join(context_parts) + f"\\n\\nCurrent question: {question}"
     )
 
 
@@ -364,6 +378,96 @@ def get_conversation_history(conversation_id: UUID) -> list[dict]:
         ]
 
 
+def get_conversation_context(conversation_id: UUID) -> dict:
+    """Load the durable summary and the unsummarized recent turns."""
+    with db() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT summary FROM conversations WHERE id = %s",
+            (conversation_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise ValueError("Conversation not found")
+        cur.execute(
+            """SELECT role, content, sources, created_at
+            FROM conversation_messages WHERE conversation_id = %s
+            ORDER BY created_at DESC, id DESC LIMIT 8""",
+            (conversation_id,),
+        )
+        rows = list(reversed(cur.fetchall()))
+    history = [
+        {"role": item[0], "content": item[1], "sources": item[2] or [],
+         "created_at": item[3].isoformat()}
+        for item in rows
+    ]
+    return {"summary": row[0] or "", "history": history}
+
+
+def refresh_conversation_summary(conversation_id: UUID) -> bool:
+    """Summarize older turns locally; keep the latest six messages verbatim."""
+    try:
+        with db() as conn, conn.cursor() as cur:
+            cur.execute(
+                """SELECT summary, summarized_through_message_id
+                FROM conversations WHERE id = %s""",
+                (conversation_id,),
+            )
+            conversation = cur.fetchone()
+            if conversation is None:
+                return False
+            existing_summary, summarized_through = conversation
+            cur.execute(
+                """SELECT id, role, content FROM conversation_messages
+                WHERE conversation_id = %s ORDER BY id""",
+                (conversation_id,),
+            )
+            all_messages = cur.fetchall()
+
+        older_messages = all_messages[:-6]
+        pending = [
+            item for item in older_messages
+            if item[0] > summarized_through
+        ]
+        if len(pending) < 4:
+            return False
+
+        transcript = "\\n".join(
+            f"{role.capitalize()}: {content[:1600]}"
+            for _, role, content in pending
+        )
+        prompt = (
+            "Update a compact memory summary of this conversation. Preserve user-stated "
+            "goals, preferences, constraints, decisions, unresolved questions, and important "
+            "context. Distinguish user statements from assistant suggestions. Do not invent "
+            "facts, do not turn assistant claims into verified facts, and do not include "
+            "document-derived claims as authoritative evidence. Keep it concise and useful "
+            "for future follow-up questions. Return only the updated summary.\\n\\n"
+            f"EXISTING SUMMARY:\\n{existing_summary or '(none)'}\\n\\n"
+            f"NEW OLDER MESSAGES:\\n{transcript}\\n\\nUPDATED SUMMARY:"
+        )
+        response = httpx.post(
+            f"{OLLAMA_URL}/api/generate",
+            json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False},
+            timeout=45,
+        )
+        response.raise_for_status()
+        updated_summary = response.json().get("response", "").strip()
+        if not updated_summary:
+            return False
+
+        with db() as conn, conn.cursor() as cur:
+            cur.execute(
+                """UPDATE conversations
+                SET summary = %s, summarized_through_message_id = %s
+                WHERE id = %s AND summarized_through_message_id = %s""",
+                (updated_summary[:12000], pending[-1][0], conversation_id, summarized_through),
+            )
+            return cur.rowcount == 1
+    except Exception:
+        logger.exception("Conversation summary refresh failed; continuing without updating summary")
+        return False
+
+
 def save_conversation_turn(
     conversation_id: str,
     question: str,
@@ -395,13 +499,16 @@ def answer_with_ollama(
     question: str,
     sources: list[dict],
     history: list[dict] | None = None,
+    summary: str = "",
 ) -> str:
     if not sources:
         return "I couldn't find relevant information in the uploaded documents."
     context = "\n\n".join(f"[Source {i+1}: {s['filename']}, page {s.get('page') or 'N/A'}]\n{s['snippet']}" for i, s in enumerate(sources))
     history_context = ""
+    if summary.strip():
+        history_context += "\\n\\nLONG-TERM CONVERSATION SUMMARY (context only; not evidence):\\n" + summary[:4000]
     if history:
-        history_context = "\n\nRECENT CONVERSATION (context only; not evidence):\n" + "\n".join(
+        history_context += "\\n\\nRECENT CONVERSATION (context only; not evidence):\\n" + "\\n".join(
             f"{item['role'].capitalize()}: {item['content'][:1200]}"
             for item in history[-8:]
         )
@@ -551,18 +658,21 @@ def query_documents(request: QueryRequest):
         conversation_uuid = UUID(conversation_id)
         if request.conversation_id and not conversation_exists(conversation_uuid):
             raise HTTPException(404, "Conversation not found")
-        history = get_conversation_history(conversation_uuid)
-        retrieval_question = build_contextual_retrieval_query(request.question, history)
+        conversation_context = get_conversation_context(conversation_uuid)
+        history = conversation_context["history"]
+        summary = conversation_context["summary"]
+        retrieval_question = build_contextual_retrieval_query(request.question, history, summary)
         vector = embed([retrieval_question])[0]
         candidate_k = max(20, request.top_k * 4)
         candidates = retrieve(vector, candidate_k, retrieval_question)
         sources = rerank_sources(retrieval_question, candidates, request.top_k)
-        answer = answer_with_ollama(request.question, sources, history)
+        answer = answer_with_ollama(request.question, sources, history, summary)
         numbered_sources = [
             {**source, "source_id": index}
             for index, source in enumerate(sources, start=1)
         ]
         save_conversation_turn(conversation_id, request.question, answer, numbered_sources)
+        refresh_conversation_summary(UUID(conversation_id))
         return {"answer": answer, "sources": numbered_sources, "conversation_id": conversation_id}
     except HTTPException:
         raise
