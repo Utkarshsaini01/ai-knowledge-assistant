@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Bot, FileText, LoaderCircle, MessageSquare, Plus, Send, Sparkles, UploadCloud } from "lucide-react";
+import { BookOpen, Bot, FileText, LoaderCircle, MessageSquare, Plus, Send, Sparkles, Trash2, UploadCloud } from "lucide-react";
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 export default function App() {
   const [documents,setDocuments]=useState([]),[conversations,setConversations]=useState([]),[activeConversationId,setActiveConversationId]=useState(null);
-  const [question,setQuestion]=useState(""),[messages,setMessages]=useState([]),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState("");
+  const [question,setQuestion]=useState(""),[messages,setMessages]=useState([]),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[deletingDocumentId,setDeletingDocumentId]=useState(null),[error,setError]=useState("");
   const fileRef=useRef(null);
   async function refresh(){try{const r=await fetch(`${API}/documents`);if(r.ok)setDocuments(await r.json())}catch{}}
   async function refreshConversations(){try{const r=await fetch(`${API}/conversations`);if(r.ok)setConversations(await r.json())}catch{}}
@@ -17,6 +17,15 @@ export default function App() {
     catch(e){setError(e.message)}
   }
   useEffect(()=>{refresh();(async()=>{try{const r=await fetch(`${API}/conversations`);if(!r.ok)return;const items=await r.json();setConversations(items);if(items.length)await loadConversation(items[0].id)}catch{}})()},[]);
+  async function deleteDocument(document){
+    if(!window.confirm(`Delete "${document.filename}" and its indexed chunks? This cannot be undone.`))return;
+    setDeletingDocumentId(document.id);setError("");
+    try{
+      const r=await fetch(`${API}/documents/${document.id}`,{method:"DELETE"});
+      const d=await r.json();if(!r.ok)throw Error(d.detail||"Could not delete document");
+      await refresh();
+    }catch(e){setError(e.message)}finally{setDeletingDocumentId(null)}
+  }
   async function upload(file){
     if(!file)return;setUploading(true);setError("");const body=new FormData();body.append("file",file);
     try{const r=await fetch(`${API}/documents`,{method:"POST",body});const d=await r.json();if(!r.ok)throw Error(d.detail||"Upload failed");setMessages(old=>[...old,{role:"assistant",text:`Indexed ${d.filename}: ${d.chunks_created} chunks are ready for questions.`}]);await refresh()}
@@ -33,7 +42,7 @@ export default function App() {
       setMessages(old=>[...old,{role:"assistant",text:d.answer,sources:d.sources}]);setActiveConversationId(d.conversation_id||conversationId);await refreshConversations();
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
-  return <div className="shell"><aside className="sidebar"><div className="brand"><span className="brand-icon"><Sparkles size={18}/></span>atlas<span className="dot">.</span></div><button className="new" onClick={newConversation} disabled={busy}><Plus size={16}/> New conversation</button><div className="section-label">WORKSPACE</div><div className="nav active"><MessageSquare size={16}/> Knowledge assistant</div><div className="section-label history-label">RECENT CHATS <span>{conversations.length}</span></div><div className="conversation-list">{conversations.map(c=><button className={`conversation-link ${activeConversationId===c.id?"selected":""}`} key={c.id} onClick={()=>loadConversation(c.id)} title={c.title} disabled={busy}><MessageSquare size={13}/><span>{c.title}</span></button>)}{!conversations.length&&<p className="muted small">Your conversations will appear here.</p>}</div><div className="section-label docs-label">YOUR KNOWLEDGE <span>{documents.length}</span></div><div className="docs">{documents.map(d=><div className="doc" key={d.id}><FileText size={15}/><div><span>{d.filename}</span><small>{d.chunks} chunks</small></div></div>)}{!documents.length&&<p className="muted small">Uploaded documents will appear here.</p>}</div><div className="side-foot"><i/> Local-first workspace</div></aside>
+  return <div className="shell"><aside className="sidebar"><div className="brand"><span className="brand-icon"><Sparkles size={18}/></span>atlas<span className="dot">.</span></div><button className="new" onClick={newConversation} disabled={busy}><Plus size={16}/> New conversation</button><div className="section-label">WORKSPACE</div><div className="nav active"><MessageSquare size={16}/> Knowledge assistant</div><div className="section-label history-label">RECENT CHATS <span>{conversations.length}</span></div><div className="conversation-list">{conversations.map(c=><button className={`conversation-link ${activeConversationId===c.id?"selected":""}`} key={c.id} onClick={()=>loadConversation(c.id)} title={c.title} disabled={busy}><MessageSquare size={13}/><span>{c.title}</span></button>)}{!conversations.length&&<p className="muted small">Your conversations will appear here.</p>}</div><div className="section-label docs-label">YOUR KNOWLEDGE <span>{documents.length}</span></div><div className="docs">{documents.map(d=><div className="doc-row" key={d.id}><div className="doc"><FileText size={15}/><div><span title={d.filename}>{d.filename}</span><small>{d.chunks} chunks</small></div></div><button className="delete-doc" onClick={()=>deleteDocument(d)} disabled={deletingDocumentId===d.id||busy} title={`Delete ${d.filename}`} aria-label={`Delete ${d.filename}`}>{deletingDocumentId===d.id?<LoaderCircle className="spin" size={14}/>:<Trash2 size={14}/>}</button></div>)}{!documents.length&&<p className="muted small">Uploaded documents will appear here.</p>}</div><div className="side-foot"><i/> Local-first workspace</div></aside>
   <main><header><div><small>WORKSPACE</small><strong>Knowledge assistant</strong></div><span className="private"><i/> Private document workspace</span></header><section className="content"><div className="hero"><div className="hero-icon"><BookOpen size={21}/></div><small>YOUR DOCUMENTS, UNDERSTOOD</small><h1>Ask better questions.<br/><em>Find answers in your knowledge.</em></h1><p>Upload PDFs and text files. Get grounded answers with clear source references.</p></div>
   {!documents.length&&!messages.length&&<div className="welcome"><div className="upload-icon"><UploadCloud size={22}/></div><h3>Start with your knowledge base</h3><p>Upload a PDF or TXT file to make it searchable. Use public or sample documents for this demo.</p><button className="primary" onClick={()=>fileRef.current?.click()} disabled={uploading}>{uploading?<LoaderCircle className="spin" size={16}/>:<Plus size={16}/>} Upload a document</button><small>PDF or TXT · Up to 10 MB</small></div>}
   {!!messages.length&&<div className="conversation">{messages.map((m,i)=><div className={`message ${m.role}`} key={i}><div className="avatar">{m.role==="assistant"?<Bot size={17}/>:"U"}</div><div className="message-body"><small>{m.role==="assistant"?"ATLAS":"YOU"}</small><p>{m.text}</p>{m.sources?.length>0&&<div className="sources"><b>SOURCES</b>{m.sources.map((s,j)=><div className="source" key={j}><FileText size={13}/><strong>[Source {s.source_id ?? j+1}]</strong>{s.filename}{s.page? ` · page ${s.page}`:""}<span>{s.retrieval_method === "keyword" ? "Keyword match" : s.retrieval_method === "hybrid" ? "Semantic + keyword" : `${Math.round((s.similarity||0)*100)}% semantic`}</span></div>)}</div>}</div></div>)}{busy&&<div className="thinking"><LoaderCircle className="spin" size={16}/> Searching your knowledge…</div>}</div>}
