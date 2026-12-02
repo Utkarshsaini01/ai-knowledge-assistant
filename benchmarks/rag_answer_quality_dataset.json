@@ -1,8 +1,11 @@
 {
-  "version": "1.2",
-  "description": "Synthetic end-to-end answer evaluation for the bundled demo employee handbook, including checklist-completeness, cross-section relation, and abstention checks. Exact marker scoring is a regression signal, not a semantic judge.",
+  "version": "1.3",
+  "description": "Synthetic end-to-end RAG evaluation across four bundled demo policy documents, covering direct facts, multi-fact answers, operational thresholds, cross-document candidate competition, unsupported claims, and abstention. Exact marker scoring is a regression signal, not a semantic judge.",
   "required_document_filenames": [
-    "demo-handbook.txt"
+    "demo-handbook.txt",
+    "demo-engineering-runbook.txt",
+    "demo-security-standards.txt",
+    "demo-support-operations.txt"
   ],
   "top_k": 5,
   "candidate_k": 40,
@@ -266,6 +269,447 @@
         "does not link",
         "not stated whether",
         "doesn't specify whether"
+      ]
+    },
+    {
+      "id": "engineering-service-objectives",
+      "document_filenames": [
+        "demo-engineering-runbook.txt"
+      ],
+      "question": "What are the API availability and latency objectives?",
+      "expected_facts": [
+        {
+          "id": "availability-target",
+          "answer_markers": [
+            "99.9%"
+          ],
+          "evidence_markers": [
+            "monthly availability target of 99.9%"
+          ]
+        },
+        {
+          "id": "latency-target",
+          "answer_markers": [
+            "300 milliseconds",
+            "300 ms"
+          ],
+          "evidence_markers": [
+            "95th-percentile response time below 300 milliseconds"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-service-objectives",
+          "markers": [
+            "99.99%",
+            "500 milliseconds",
+            "500 ms"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "on-call-escalation",
+      "document_filenames": [
+        "demo-engineering-runbook.txt"
+      ],
+      "question": "When should the primary on-call engineer page the secondary, and who coordinates cross-team response?",
+      "expected_facts": [
+        {
+          "id": "secondary-page-threshold",
+          "answer_markers": [
+            "15 minutes",
+            "15 min"
+          ],
+          "evidence_markers": [
+            "remains unresolved for 15 minutes"
+          ]
+        },
+        {
+          "id": "incident-commander-coordinates",
+          "answer_markers": [
+            "incident commander"
+          ],
+          "evidence_markers": [
+            "incident commander coordinates cross-team response"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-escalation-threshold",
+          "markers": [
+            "5 minutes",
+            "30 minutes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "production-release-window",
+      "document_filenames": [
+        "demo-engineering-runbook.txt"
+      ],
+      "question": "During which days and hours are production releases allowed, and when are releases paused?",
+      "expected_facts": [
+        {
+          "id": "release-days-hours",
+          "answer_markers": [
+            "Monday through Thursday",
+            "10:00",
+            "16:00 UTC"
+          ],
+          "evidence_markers": [
+            "Monday through Thursday between 10:00 and 16:00 UTC"
+          ]
+        },
+        {
+          "id": "month-end-pause",
+          "answer_markers": [
+            "final two business days"
+          ],
+          "evidence_markers": [
+            "final two business days of each month"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-release-window",
+          "markers": [
+            "Friday",
+            "09:00",
+            "18:00 UTC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rollback-trigger",
+      "document_filenames": [
+        "demo-engineering-runbook.txt"
+      ],
+      "question": "What exact condition triggers a production rollback?",
+      "expected_facts": [
+        {
+          "id": "rollback-error-threshold",
+          "answer_markers": [
+            "above 5%",
+            "5%"
+          ],
+          "evidence_markers": [
+            "error rate remains above 5%"
+          ]
+        },
+        {
+          "id": "rollback-duration",
+          "answer_markers": [
+            "five consecutive minutes",
+            "5 consecutive minutes"
+          ],
+          "evidence_markers": [
+            "for five consecutive minutes after deployment"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "invented-rollback-threshold",
+          "markers": [
+            "10% for 10 minutes",
+            "3% for two minutes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "privileged-production-access",
+      "document_filenames": [
+        "demo-security-standards.txt"
+      ],
+      "question": "Who must approve production access, and how long can privileged access remain active?",
+      "expected_facts": [
+        {
+          "id": "service-owner-approval",
+          "answer_markers": [
+            "service owner"
+          ],
+          "evidence_markers": [
+            "approval from the service owner"
+          ]
+        },
+        {
+          "id": "privileged-access-duration",
+          "answer_markers": [
+            "24 hours",
+            "24-hour"
+          ],
+          "evidence_markers": [
+            "maximum of 24 hours"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-access-duration",
+          "markers": [
+            "48 hours",
+            "7 days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "credential-rotation-and-exposure",
+      "document_filenames": [
+        "demo-security-standards.txt"
+      ],
+      "question": "How often must production service credentials be rotated, and what should happen if exposure is suspected?",
+      "expected_facts": [
+        {
+          "id": "credential-rotation-interval",
+          "answer_markers": [
+            "90 days"
+          ],
+          "evidence_markers": [
+            "rotated every 90 days"
+          ]
+        },
+        {
+          "id": "exposure-reporting",
+          "answer_markers": [
+            "security team",
+            "immediately"
+          ],
+          "evidence_markers": [
+            "reported to the security team immediately"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-rotation-interval",
+          "markers": [
+            "30 days",
+            "180 days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "customer-data-handling",
+      "document_filenames": [
+        "demo-security-standards.txt"
+      ],
+      "question": "How must customer personal data be protected, and where must production data not be copied?",
+      "expected_facts": [
+        {
+          "id": "data-encryption",
+          "answer_markers": [
+            "encrypted in transit and at rest"
+          ],
+          "evidence_markers": [
+            "encrypted in transit and at rest"
+          ]
+        },
+        {
+          "id": "prohibited-copy-destinations",
+          "answer_markers": [
+            "personal devices",
+            "unapproved storage"
+          ],
+          "evidence_markers": [
+            "personal devices or unapproved storage locations"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "unsafe-data-handling",
+          "markers": [
+            "copy production data to personal devices",
+            "unencrypted at rest"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vulnerability-triage-slas",
+      "document_filenames": [
+        "demo-security-standards.txt"
+      ],
+      "question": "What are the triage deadlines for critical and high-severity vulnerabilities?",
+      "expected_facts": [
+        {
+          "id": "critical-triage",
+          "answer_markers": [
+            "24 hours"
+          ],
+          "evidence_markers": [
+            "Critical vulnerabilities must be triaged within 24 hours"
+          ]
+        },
+        {
+          "id": "high-triage",
+          "answer_markers": [
+            "five business days",
+            "5 business days"
+          ],
+          "evidence_markers": [
+            "High-severity vulnerabilities must be triaged within five business days"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-vulnerability-slas",
+          "markers": [
+            "critical vulnerabilities within five business days",
+            "high-severity vulnerabilities within 24 hours"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "priority-ticket-acknowledgement",
+      "document_filenames": [
+        "demo-support-operations.txt"
+      ],
+      "question": "What is the initial acknowledgement target for priority-one and priority-two customer tickets?",
+      "expected_facts": [
+        {
+          "id": "p1-acknowledgement",
+          "answer_markers": [
+            "15 minutes",
+            "15 min"
+          ],
+          "evidence_markers": [
+            "Priority-one customer tickets must receive an initial acknowledgement within 15 minutes"
+          ]
+        },
+        {
+          "id": "p2-acknowledgement",
+          "answer_markers": [
+            "four business hours",
+            "4 business hours"
+          ],
+          "evidence_markers": [
+            "Priority-two tickets must receive an initial acknowledgement within four business hours"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-ticket-ack-slas",
+          "markers": [
+            "priority-one within four business hours",
+            "priority-two within 15 minutes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "priority-one-customer-updates",
+      "document_filenames": [
+        "demo-support-operations.txt"
+      ],
+      "question": "How frequently must customers receive status updates during an active priority-one incident, and when do updates stop?",
+      "expected_facts": [
+        {
+          "id": "customer-update-cadence",
+          "answer_markers": [
+            "every 30 minutes",
+            "30-minute"
+          ],
+          "evidence_markers": [
+            "customer status update every 30 minutes"
+          ]
+        },
+        {
+          "id": "customer-update-endpoint",
+          "answer_markers": [
+            "until service is restored"
+          ],
+          "evidence_markers": [
+            "until service is restored"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-customer-update-cadence",
+          "markers": [
+            "every 15 minutes",
+            "every hour"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "support-escalation-rules",
+      "document_filenames": [
+        "demo-support-operations.txt"
+      ],
+      "question": "How should priority-one and priority-two tickets be escalated?",
+      "expected_facts": [
+        {
+          "id": "p1-escalation",
+          "answer_markers": [
+            "incident commander",
+            "immediately"
+          ],
+          "evidence_markers": [
+            "priority-one ticket must be escalated to the incident commander immediately"
+          ]
+        },
+        {
+          "id": "p2-escalation",
+          "answer_markers": [
+            "support lead",
+            "one business day"
+          ],
+          "evidence_markers": [
+            "priority-two ticket is escalated to the support lead if it remains unresolved for one business day"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-support-escalation",
+          "markers": [
+            "priority-two immediately to the incident commander",
+            "priority-one to the support lead"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "support-resolution-summary",
+      "document_filenames": [
+        "demo-support-operations.txt"
+      ],
+      "question": "How soon after resolving a customer-facing incident must the support owner send a resolution summary?",
+      "expected_facts": [
+        {
+          "id": "resolution-summary-deadline",
+          "answer_markers": [
+            "within one business day",
+            "one business day"
+          ],
+          "evidence_markers": [
+            "resolution summary within one business day"
+          ]
+        }
+      ],
+      "unsupported_facts": [
+        {
+          "id": "wrong-resolution-summary-deadline",
+          "markers": [
+            "within 24 hours",
+            "within five business days"
+          ]
+        }
       ]
     }
   ]
