@@ -50,8 +50,8 @@ def summarize_with_ollama(transcript: str, model: str, base_url: str, timeout: f
     elapsed_ms = (time.perf_counter() - started) * 1000
     summary = response.json().get("response", "").strip()
     summary = sanitize_memory_summary(summary, user_messages)
-    if not summary:
-        raise RuntimeError("Ollama returned an empty summary")
+    # An empty safe summary is a valid benchmark outcome: score it as zero recall
+    # and continue, rather than aborting the remaining cases.
     return summary, elapsed_ms
 
 
@@ -73,7 +73,10 @@ def main() -> int:
         summaries[case["id"]] = summary
         latencies[case["id"]] = round(elapsed_ms, 2)
         print(f"[{case['id']}] {elapsed_ms:.0f} ms")
-        print(summary)
+        if summary:
+            print(summary)
+        else:
+            print("No safe summary produced; recording this case as an empty summary.")
         print()
 
     metrics = evaluate_memory_dataset(dataset["cases"], summaries)
@@ -84,6 +87,9 @@ def main() -> int:
         "metrics": metrics,
         "latency_ms": latencies,
         "summaries": summaries,
+        "empty_summary_case_ids": [
+            case_id for case_id, summary in summaries.items() if not summary
+        ],
         "scoring_note": (
             "Deterministic lexical marker scoring. Treat results as a regression signal, "
             "not semantic truth evaluation or production accuracy."
