@@ -625,3 +625,38 @@ def test_unhelpful_answer_detection_preserves_explicit_abstention():
         "What authentication requirement applies to company accounts?",
         "According to the handbook, Security applies to company accounts.",
     )
+
+
+def test_unhelpful_answer_detection_rejects_claims_after_an_abstention():
+    question = "How many paid sick-leave days does the employee handbook provide?"
+    answer = (
+        'The handbook does not specifically mention "paid sick-leave days." '
+        'However, it does mention "Annual leave", which is a type of paid leave '
+        "that includes time off for illness."
+    )
+    assert api._generated_answer_is_unhelpful(question, answer)
+
+
+def test_answer_with_ollama_replaces_mixed_abstention_and_unsupported_claim(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "response": (
+                    "The handbook does not specifically mention paid sick-leave days. "
+                    "However, annual leave includes time off for illness. [Source 1]"
+                )
+            }
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    answer = api.answer_with_ollama(
+        "How many paid sick-leave days does the employee handbook provide?",
+        [{
+            "filename": "demo-handbook.txt",
+            "page": None,
+            "snippet": "Employees receive 20 days of paid annual leave per calendar year.",
+        }],
+    )
+    assert answer == "The provided documents do not specify this information."
