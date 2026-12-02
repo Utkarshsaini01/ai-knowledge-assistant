@@ -845,9 +845,9 @@ def answer_with_ollama(
         "source label exactly as [Source 1], [Source 2], "
         "etc. Use only labels present in the excerpts. For questions about requirements, "
         "policies, or checklists, include every distinct relevant condition from the excerpts; "
-        "do not omit items from a list. For yes/no questions asking whether one requirement is ";
-        "part of another process, answer that relationship explicitly; do not merely list nearby ";
-        "facts from separate sections. If the excerpts do not establish the relationship, say ";
+        "do not omit items from a list. For yes/no questions asking whether one requirement is "
+        "part of another process, answer that relationship explicitly; do not merely list nearby "
+        "facts from separate sections. If the excerpts do not establish the relationship, say "
         "the handbook does not specify it. If the excerpts do not contain the answer, say the "
         "handbook does not specify it.\n\n"
         f"HANDBOOK EXCERPTS:\n{context}"
