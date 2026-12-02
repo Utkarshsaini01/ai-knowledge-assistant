@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import httpx
 import psycopg
+from pgvector import Vector
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -115,7 +116,7 @@ def save_document(filename: str, content_type: str, chunks: list[dict]) -> str:
         cur.execute("INSERT INTO documents (id, filename, content_type) VALUES (%s, %s, %s)", (doc_id, filename, content_type))
         cur.executemany("""INSERT INTO document_chunks
             (document_id, chunk_index, page_number, content, embedding) VALUES (%s, %s, %s, %s, %s)""",
-            [(doc_id, c["index"], c["page"], c["text"], c["embedding"]) for c in chunks])
+            [(doc_id, c["index"], c["page"], c["text"], Vector(c["embedding"])) for c in chunks])
     return doc_id
 
 
@@ -124,7 +125,7 @@ def retrieve(vector: list[float], top_k: int) -> list[dict]:
         cur.execute("""SELECT d.id, d.filename, c.page_number, c.content,
             1 - (c.embedding <=> %s) AS similarity
             FROM document_chunks c JOIN documents d ON d.id = c.document_id
-            ORDER BY c.embedding <=> %s LIMIT %s""", (vector, vector, top_k))
+            ORDER BY c.embedding <=> %s LIMIT %s""", (Vector(vector), Vector(vector), top_k))
         rows = cur.fetchall()
     return [{"document_id": str(r[0]), "filename": r[1], "page": r[2], "snippet": r[3], "similarity": float(r[4])} for r in rows]
 
