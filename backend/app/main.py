@@ -612,7 +612,18 @@ def _generated_answer_is_unhelpful(question: str, answer: str) -> bool:
     if not query_terms:
         return not bool(answer.strip())
     overlap = query_terms & answer_terms
-    return len(overlap) < 2 or len(overlap) / len(query_terms) < 0.2
+    critical_terms = {
+        "authentication", "multi", "factor", "mfa", "severity", "incident",
+        "acknowledge", "alert", "commander", "credential", "committed",
+        "never", "stored", "production", "deployment", "rollback",
+        "monitor", "error", "latency", "sick", "maternity", "paternity",
+    }
+    missing_critical_terms = (query_terms & critical_terms) - answer_terms
+    return (
+        len(overlap) < 2
+        or len(overlap) / len(query_terms) < 0.2
+        or bool(missing_critical_terms)
+    )
 
 
 def answer_with_ollama(
