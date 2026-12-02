@@ -34,7 +34,7 @@ Requirements: Python 3.11+, Node.js 18+, Docker and Ollama.
    ```
 5. Open http://localhost:5173. API docs: http://localhost:8000/docs.
 
-The embedding model downloads on first upload and may take time initially.
+The embedding model downloads on first upload and may take time initially. The cross-encoder reranker (`cross-encoder/ms-marco-MiniLM-L-6-v2` by default) downloads on the first query. Override it with the `RERANKER_MODEL` environment variable if needed.
 
 ## API
 - `GET /health` — liveness check
