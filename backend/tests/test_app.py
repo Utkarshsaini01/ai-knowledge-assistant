@@ -72,6 +72,7 @@ def test_query_returns_answer_and_sources(monkeypatch):
     assert response.status_code == 200
     assert response.json()["answer"].startswith("Employees receive 20 days")
     assert response.json()["sources"][0]["filename"] == "handbook.txt"
+    assert response.json()["conversation_id"] == "00000000-0000-0000-0000-000000000001"
 
 
 def test_ensure_source_citations_adds_fallback_when_model_omits_them():
@@ -322,3 +323,45 @@ def test_contextual_retrieval_query_uses_recent_turns_for_followups():
 def test_contextual_retrieval_query_keeps_standalone_question_clean():
     question = "What is the security policy?"
     assert api.build_contextual_retrieval_query(question, []) == question
+
+
+
+def test_query_returns_404_for_unknown_conversation(monkeypatch):
+    monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "conversation_exists", lambda conversation_id: False)
+    response = client.post(
+        "/query",
+        json={
+            "question": "Continue our previous discussion",
+            "conversation_id": "00000000-0000-0000-0000-000000000099",
+        },
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Conversation not found"
+
+
+def test_answer_prompt_uses_history_only_as_context_not_evidence(monkeypatch):
+    calls = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": "The policy says 20 days. [Source 1]"}
+
+    def fake_post(url, json, timeout):
+        calls["prompt"] = json["prompt"]
+        return FakeResponse()
+
+    monkeypatch.setattr(api.httpx, "post", fake_post)
+    answer = api.answer_with_ollama(
+        "What about carry forward?",
+        [{"filename": "handbook.txt", "page": None, "snippet": "Annual leave is 20 days."}],
+        [{"role": "user", "content": "What is annual leave?"},
+         {"role": "assistant", "content": "Employees receive 20 days."}],
+    )
+    assert "What about carry forward?" in calls["prompt"]
+    assert "RECENT CONVERSATION (context only; not evidence)" in calls["prompt"]
+    assert "Employees receive 20 days." in calls["prompt"]
+    assert answer.endswith("[Source 1]")
