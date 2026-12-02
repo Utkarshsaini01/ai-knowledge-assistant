@@ -327,8 +327,8 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
     )
     if is_abstention:
         # Absence claims should not cite retrieved chunks as if they prove a policy.
-        answer = re.sub(r"\\s*\\[Source\\s+\\d+\\]", "", answer)
-        answer = re.sub(r"(?im)^\\s*Sources?:\\s*$", "", answer)
+        answer = re.sub(r"\s*\[Source\s+\d+\]", "", answer)
+        answer = re.sub(r"(?im)^\s*Sources?:\s*$", "", answer)
         return answer.strip()
     if not has_citation and sources:
         references = ", ".join(f"[Source {i}]" for i in range(1, len(sources) + 1))
