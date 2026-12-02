@@ -628,6 +628,33 @@ def test_unhelpful_answer_detection_preserves_explicit_abstention():
     )
 
 
+def test_unhelpful_answer_detection_rejects_wrong_annual_leave_detail_for_notice_question(monkeypatch):
+    question = "How far in advance should an employee submit an annual leave request?"
+    wrong_answer = "According to the handbook, employees receive 20 days of paid annual leave per calendar year."
+    source = {
+        "filename": "handbook.txt",
+        "page": None,
+        "snippet": (
+            "Employees receive 20 days of paid annual leave per calendar year. "
+            "Leave requests should be submitted at least five business days in advance."
+        ),
+    }
+
+    assert api._generated_answer_is_unhelpful(question, wrong_answer, [source])
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": wrong_answer}
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    answer = api.answer_with_ollama(question, [source])
+    assert "five business days in advance" in answer
+    assert "[Source 1]" in answer
+
+
 def test_unhelpful_answer_detection_rejects_claims_after_an_abstention():
     question = "How many paid sick-leave days does the employee handbook provide?"
     answer = (
