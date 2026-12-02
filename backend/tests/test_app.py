@@ -351,7 +351,7 @@ def test_answer_prompt_uses_history_only_as_context_not_evidence(monkeypatch):
             pass
 
         def json(self):
-            return {"response": "The policy says 20 days. [Source 1]"}
+            return {"response": "The handbook does not specify carry forward. [Source 1]"}
 
     def fake_post(url, json, timeout):
         calls["prompt"] = json["prompt"]
@@ -555,3 +555,72 @@ def test_ensure_source_citations_does_not_cite_sources_for_abstentions():
         sources,
     )
     assert answer == "The handbook does not specify a sick-leave entitlement."
+
+
+
+def test_extractive_answer_selects_relevant_handbook_sentences_and_cites_sources():
+    sources = [{
+        "filename": "demo-handbook.txt",
+        "snippet": (
+            "Employees receive 20 days of paid annual leave per calendar year. "
+            "Leave requests should be submitted at least five business days in advance. "
+            "Multi-factor authentication is required for company accounts."
+        ),
+    }]
+
+    answer = api.build_extractive_answer(
+        "How many days of paid annual leave do employees receive each calendar year?",
+        sources,
+    )
+
+    assert "20 days of paid annual leave" in answer
+    assert "[Source 1]" in answer
+    assert "Multi-factor authentication" not in answer
+
+
+def test_extractive_answer_handles_mfa_synonym():
+    answer = api.build_extractive_answer(
+        "What authentication requirement applies to company accounts?",
+        [{"filename": "security.txt", "snippet": "Multi-factor authentication is required for company accounts."}],
+    )
+    assert "Multi-factor authentication is required" in answer
+
+
+def test_extractive_answer_does_not_confuse_sick_leave_with_annual_leave():
+    answer = api.build_extractive_answer(
+        "How many paid sick-leave days are provided?",
+        [{"filename": "handbook.txt", "snippet": "Employees receive 20 days of paid annual leave per calendar year."}],
+    )
+    assert "do not specify" in answer
+
+
+def test_answer_with_ollama_uses_extractive_fallback_for_source_metadata(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": "[Source 1: demo-handbook.txt, page N/A]"}
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    answer = api.answer_with_ollama(
+        "How many days of paid annual leave do employees receive?",
+        [{
+            "filename": "demo-handbook.txt",
+            "page": None,
+            "snippet": "Employees receive 20 days of paid annual leave per calendar year.",
+        }],
+    )
+    assert "20 days of paid annual leave" in answer
+    assert "[Source 1]" in answer
+
+
+def test_unhelpful_answer_detection_preserves_explicit_abstention():
+    assert not api._generated_answer_is_unhelpful(
+        "How many paid sick-leave days are provided?",
+        "The handbook does not specify paid sick-leave days.",
+    )
+    assert api._generated_answer_is_unhelpful(
+        "What authentication requirement applies to company accounts?",
+        "According to the handbook, Security applies to company accounts.",
+    )
