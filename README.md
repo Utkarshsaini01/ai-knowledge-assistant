@@ -8,6 +8,7 @@ A local-first Retrieval-Augmented Generation (RAG) application for asking questi
 - Overlapping chunking with page metadata
 - Local sentence-transformer embeddings (384 dimensions)
 - PostgreSQL + pgvector cosine-similarity retrieval with full-text hybrid RRF
+- Deterministic query normalization for common incident-severity shorthand
 - Cross-encoder reranking of retrieved chunks before answer generation
 - Local LLM generation through Ollama
 - Source references returned with answers
