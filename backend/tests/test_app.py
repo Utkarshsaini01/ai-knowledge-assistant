@@ -181,3 +181,28 @@ def test_reciprocal_rank_fusion_rejects_negative_rank_constant():
         assert False, "Expected a negative rank constant to be rejected"
     except ValueError as exc:
         assert "rank_constant" in str(exc)
+
+
+
+def test_retrieve_with_cursor_exposes_stable_chunk_metadata():
+    class FakeCursor:
+        def __init__(self):
+            self.sql = None
+            self.params = None
+
+        def execute(self, sql, params):
+            self.sql = sql
+            self.params = params
+
+        def fetchall(self):
+            return [(42, "doc-1", "handbook.txt", 2, "Relevant excerpt", 0.91, 0.02, "hybrid")]
+
+    cursor = FakeCursor()
+    results = api.retrieve_with_cursor(cursor, [0.0] * 384, "test query", 5)
+
+    assert "c.id AS chunk_id" in cursor.sql
+    assert results[0]["chunk_id"] == 42
+    assert results[0]["document_id"] == "doc-1"
+    assert results[0]["page"] == 2
+    assert results[0]["snippet"] == "Relevant excerpt"
+    assert results[0]["retrieval_method"] == "hybrid"
