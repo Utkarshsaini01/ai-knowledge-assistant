@@ -538,7 +538,9 @@ def _answer_terms(text: str) -> set[str]:
         if raw == "mfa":
             terms.update({"multi", "factor", "authentication"})
             continue
-        if raw.endswith("ies") and len(raw) > 4:
+        if raw in {"submitted", "submitting"}:
+            raw = "submit"
+        elif raw.endswith("ies") and len(raw) > 4:
             raw = raw[:-3] + "y"
         elif raw.endswith("ing") and len(raw) > 5:
             raw = raw[:-3]
@@ -687,6 +689,7 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
         "acknowledge", "alert", "commander", "credential", "committed",
         "never", "stored", "production", "deployment", "rollback",
         "monitor", "error", "latency", "sick", "maternity", "paternity",
+        "advance", "submit", "request",
     }
     missing_critical_terms = (query_terms & critical_terms) - answer_terms
     return (
