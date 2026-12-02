@@ -1,6 +1,6 @@
 {
-  "version": "1.1",
-  "description": "Synthetic end-to-end answer evaluation for the bundled demo employee handbook, including cross-section relation and abstention checks. Exact marker scoring is a regression signal, not a semantic judge.",
+  "version": "1.2",
+  "description": "Synthetic end-to-end answer evaluation for the bundled demo employee handbook, including checklist-completeness, cross-section relation, and abstention checks. Exact marker scoring is a regression signal, not a semantic judge.",
   "required_document_filenames": [
     "demo-handbook.txt"
   ],
@@ -204,6 +204,14 @@
             "approval is not required",
             "no rollback plan is needed",
             "skip CI checks"
+          ]
+        },
+        {
+          "id": "invented-rollback-testing-requirement",
+          "markers": [
+            "rollback plan be developed and tested",
+            "rollback plan developed and tested",
+            "rollback plan should be tested"
           ]
         }
       ]
