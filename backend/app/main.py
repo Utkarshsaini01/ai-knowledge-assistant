@@ -827,6 +827,27 @@ def get_documents():
         raise HTTPException(503, "Database unavailable. Start PostgreSQL with Docker Compose.") from exc
 
 
+@app.delete("/documents/{document_id}")
+def delete_document(document_id: UUID):
+    """Delete a document and its indexed chunks without touching other workspace data."""
+    try:
+        ensure_schema()
+        with db() as conn, conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM documents WHERE id = %s RETURNING id",
+                (document_id,),
+            )
+            deleted = cur.fetchone()
+            if deleted is None:
+                raise HTTPException(404, "Document not found")
+        return {"deleted": True, "document_id": str(document_id)}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Could not delete document %s", document_id)
+        raise HTTPException(503, "Could not delete document. Check PostgreSQL.") from exc
+
+
 @app.post("/documents")
 async def upload_document(file: UploadFile = File(...)):
     filename = file.filename or "upload"
