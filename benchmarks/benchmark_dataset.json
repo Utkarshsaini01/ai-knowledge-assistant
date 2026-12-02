@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "description": "Synthetic internal handbook corpus for repeatable retrieval evaluation. No real customer or company data.",
+  "version": "1.1",
+  "description": "Synthetic internal handbook corpus with direct and paraphrased retrieval queries. No real customer or company data.",
   "documents": [
     {
       "id": "leave-policy",
@@ -112,6 +112,78 @@
     },
     {
       "question": "What must be in place before a production deployment?",
+      "relevant_document_ids": [
+        "deployment-process"
+      ]
+    },
+    {
+      "question": "What's the yearly paid vacation allowance?",
+      "relevant_document_ids": [
+        "leave-policy"
+      ]
+    },
+    {
+      "question": "How far ahead must I request time off?",
+      "relevant_document_ids": [
+        "leave-policy"
+      ]
+    },
+    {
+      "question": "Which login protection must staff turn on?",
+      "relevant_document_ids": [
+        "security-policy"
+      ]
+    },
+    {
+      "question": "Can I put production passwords in a Git repository?",
+      "relevant_document_ids": [
+        "security-policy"
+      ]
+    },
+    {
+      "question": "What is the deadline for filing business trip costs?",
+      "relevant_document_ids": [
+        "expense-policy"
+      ]
+    },
+    {
+      "question": "What actions are expected after a P1 production alert?",
+      "relevant_document_ids": [
+        "incident-response"
+      ]
+    },
+    {
+      "question": "Which network protection is needed for internal access from home?",
+      "relevant_document_ids": [
+        "remote-work"
+      ]
+    },
+    {
+      "question": "What API versioning rule applies to breaking changes?",
+      "relevant_document_ids": [
+        "api-guidelines"
+      ]
+    },
+    {
+      "question": "What does a new developer get during onboarding?",
+      "relevant_document_ids": [
+        "onboarding"
+      ]
+    },
+    {
+      "question": "What is the retention period for audit events?",
+      "relevant_document_ids": [
+        "data-retention"
+      ]
+    },
+    {
+      "question": "What information should accompany an escalated support issue?",
+      "relevant_document_ids": [
+        "support-escalation"
+      ]
+    },
+    {
+      "question": "What safeguards are needed before releasing to production?",
       "relevant_document_ids": [
         "deployment-process"
       ]
