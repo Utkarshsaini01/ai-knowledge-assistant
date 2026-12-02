@@ -21,6 +21,7 @@ DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localho
 OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+RERANKER_MODEL = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "900"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "150"))
@@ -32,6 +33,27 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
 class QueryRequest(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
     top_k: int = Field(default=5, ge=1, le=10)
+
+
+@lru_cache(maxsize=1)
+def cross_encoder_model():
+    from sentence_transformers import CrossEncoder
+    return CrossEncoder(RERANKER_MODEL)
+
+
+def rerank_sources(question: str, sources: list[dict], top_k: int) -> list[dict]:
+    """Rerank retrieved chunks with a cross-encoder and return the best top_k."""
+    if top_k <= 0:
+        raise ValueError("top_k must be positive")
+    if not sources:
+        return []
+    pairs = [(question, source["snippet"]) for source in sources]
+    scores = cross_encoder_model().predict(pairs, show_progress_bar=False)
+    ranked = [
+        {**source, "rerank_score": float(score)}
+        for source, score in zip(sources, scores)
+    ]
+    return sorted(ranked, key=lambda item: item["rerank_score"], reverse=True)[:top_k]
 
 
 @lru_cache(maxsize=1)
@@ -347,7 +369,9 @@ def query_documents(request: QueryRequest):
     try:
         ensure_schema()
         vector = embed([request.question])[0]
-        sources = retrieve(vector, request.top_k, request.question)
+        candidate_k = max(20, request.top_k * 4)
+        candidates = retrieve(vector, candidate_k, request.question)
+        sources = rerank_sources(request.question, candidates, request.top_k)
         answer = answer_with_ollama(request.question, sources)
         numbered_sources = [
             {**source, "source_id": index}
