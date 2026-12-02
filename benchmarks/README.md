@@ -28,3 +28,16 @@ The PostgreSQL runner creates session-local temporary tables, builds temporary H
 The benchmark does not insert into, update, truncate, or delete any persistent application tables or uploaded documents. Temporary tables disappear when the benchmark connection closes. The production retrieval response now includes the retrieved `chunk_id` so the benchmark can evaluate the exact chunk returned by the same SQL path.
 
 The corpus is deliberately small and synthetic. Cross-encoder inference is measured separately from SQL retrieval; end-to-end API latency also includes embedding and answer generation. Results validate retrieval behavior and provide directional comparisons; they do not establish production accuracy or predict latency at scale. Run multiple times on the same machine before comparing results.
+
+
+## Conversation-memory quality benchmark
+
+Run from the repository root with Ollama running:
+
+```bash
+python benchmarks/benchmark_memory_quality.py
+```
+
+The runner uses the synthetic cases in `memory_quality_dataset.json` and the configured local Ollama model (default `llama3.2:1b`). It reports macro memory recall, a known-unsupported-marker rate, per-case retained/omitted fact IDs, and generation latency. The JSON report is written to `memory_quality_results.json` by default; use `--output` to choose another path. Model and endpoint can be configured with `--model` and `--base-url`.
+
+Scoring is deterministic lexical marker matching. It catches known regressions in the curated dataset but cannot detect every paraphrased hallucination or establish semantic correctness. Review generated summaries alongside the metrics. All transcripts are synthetic; this benchmark does not access personal conversations or modify PostgreSQL data.
