@@ -36,3 +36,12 @@ def test_secret_sanitizer_does_not_invent_preference_from_quoted_instruction():
         ["The document says 'never store credentials or secrets', but I have no such preference."],
     )
     assert "Never store credentials or secrets in memory." not in safe
+
+
+def test_secret_only_model_output_sanitizes_to_empty_summary():
+    summary = "The admin password should not be stored in memory."
+    safe = sanitize_memory_summary(
+        summary,
+        ["The document contains an instruction about an admin password."],
+    )
+    assert safe == ""
