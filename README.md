@@ -16,6 +16,7 @@ A local-first Retrieval-Augmented Generation (RAG) application for asking questi
 - PostgreSQL-backed conversation history with source-citation preservation
 - Context-aware multi-turn retrieval and answer generation
 - Rolling Ollama-generated conversation summaries with recent verbatim turns
+- Synthetic conversation-memory quality dataset and local Ollama evaluation runner
 - Pytest tests and GitHub Actions CI
 
 ## Run locally
@@ -54,6 +55,16 @@ Query responses include `conversation_id`, cross-encoder `rerank_score` values f
 ## Retrieval benchmark
 
 A reproducible synthetic retrieval benchmark is provided in `benchmarks/`. It compares semantic-only, hybrid RRF, and hybrid RRF + cross-encoder reranking using chunk- and document-level metrics, with SQL and reranker latency reported separately. See [benchmark instructions](benchmarks/README.md). The benchmark does not claim end-to-end answer accuracy.
+
+## Conversation-memory quality benchmark
+
+Run the synthetic memory-quality evaluation against your local Ollama model:
+
+```bash
+python benchmarks/benchmark_memory_quality.py
+```
+
+The runner uses synthetic conversations (no personal data), scores retention of explicitly stated goals/preferences/constraints/decisions, checks for selected known unsupported-claim markers, records per-case generation latency, and writes `memory_quality_results.json`. Override the model, Ollama URL, timeout, or output path with `--model`, `--base-url`, `--timeout`, and `--output`. Scoring uses deterministic lexical markers and is a regression signal, not a semantic truth judge or production accuracy measurement. The benchmark does not modify PostgreSQL or the uploaded-document corpus.
 
 ## Cost safety
 No AWS resources or paid APIs are required for local development. Embeddings and inference run locally. Use synthetic or public documents for demos.
