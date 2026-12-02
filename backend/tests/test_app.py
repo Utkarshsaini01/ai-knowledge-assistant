@@ -734,3 +734,11 @@ def test_abstention_is_not_given_a_source_citation():
         [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}],
     )
     assert answer == "The provided documents do not specify this information."
+
+
+def test_ensure_source_citations_strips_citations_from_abstentions():
+    answer = api.ensure_source_citations(
+        "The provided documents do not specify this information. [Source 1]",
+        [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}],
+    )
+    assert answer == "The provided documents do not specify this information."
