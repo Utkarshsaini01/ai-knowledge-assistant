@@ -17,6 +17,7 @@ A local-first Retrieval-Augmented Generation (RAG) application for asking questi
 - Context-aware multi-turn retrieval and answer generation
 - Rolling Ollama-generated conversation summaries with recent verbatim turns
 - Synthetic conversation-memory quality dataset and local Ollama evaluation runner
+- End-to-end RAG answer evaluation for answer facts, evidence-grounded citations, unsupported claims, and abstention
 - Pytest tests and GitHub Actions CI
 
 ## Run locally
@@ -75,3 +76,14 @@ No AWS resources or paid APIs are required for local development. Embeddings and
 - No authentication or multi-tenant isolation; conversations and documents share one local workspace. Do not expose this MVP publicly with private documents.
 - Conversation summaries are compact contextual memory, not a verified knowledge store; current retrieved document chunks remain the source of truth.
 - Resume metrics will be added only after reproducible benchmark runs.
+
+
+## End-to-end RAG answer evaluation
+
+Index `samples/demo-handbook.txt` as `demo-handbook.txt`, start PostgreSQL and Ollama, then run:
+
+```bash
+python benchmarks/benchmark_rag_answers.py
+```
+
+The synthetic evaluation runs the production embedding, hybrid retrieval, cross-encoder reranking, and Ollama answer-generation functions. It reports answer-fact recall, citation grounding and validity, unsupported-claim matches, abstention accuracy, and per-stage latency. See [benchmark instructions](benchmarks/README.md). Marker-based scores are regression signals, not semantic truth judgments. The runner reads the indexed demo document and does not modify persistent application data.
