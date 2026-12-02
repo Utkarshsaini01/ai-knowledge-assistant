@@ -41,6 +41,8 @@ The embedding model downloads on first upload and may take time initially.
 - `POST /documents` — multipart PDF/TXT upload
 - `POST /query` — retrieve relevant chunks and generate an answer
 
+Query responses include numbered `source_id` values that map to `[Source N]` citations in the answer. If the local model omits citation markers, the API adds a source footer using only the chunks returned by retrieval; it never invents a source identifier.
+
 ## Retrieval benchmark
 
 A reproducible synthetic retrieval benchmark is provided in `benchmarks/`. It reports Recall@5 and MRR separately from model-load and query-embedding latency. See [benchmark instructions](benchmarks/README.md). The benchmark does not claim end-to-end answer accuracy.
