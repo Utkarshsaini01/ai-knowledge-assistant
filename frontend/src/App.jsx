@@ -44,7 +44,10 @@ export default function App() {
       setMessages(old=>[...old,{role:"assistant",text:d.answer,sources:d.sources}]);setActiveConversationId(d.conversation_id||conversationId);await refreshConversations();
     }catch(e){
       setMessages(old=>{
-        const failedIndex=old.map((message,index)=>message.role==="user"&&message.text===q?index:-1).lastIndexOf(old.length-1);
+        let failedIndex=-1;
+        for(let index=old.length-1;index>=0;index--){
+          if(old[index].role==="user"&&old[index].text===q){failedIndex=index;break}
+        }
         return failedIndex>=0?old.filter((_,index)=>index!==failedIndex):old;
       });
       setQuestion(q);setError(e.message);
