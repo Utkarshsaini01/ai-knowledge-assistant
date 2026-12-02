@@ -62,3 +62,16 @@ def test_dataset_missing_summary_is_scored_as_empty():
     cases = [{"id": "a", "expected_facts": [{"id": "x", "markers": ["alpha"]}], "unsupported_facts": []}]
     result = evaluate_memory_dataset(cases, {})
     assert result["cases"][0]["memory_recall"] == 0.0
+
+
+def test_short_markers_match_whole_tokens_not_substrings():
+    assert evaluate_memory_case(
+        "The user prefers a career in backend engineering.",
+        [],
+        [{"id": "c-plus-plus", "markers": ["C++"]}],
+    )["unsupported_fact_count"] == 0
+    assert evaluate_memory_case(
+        "The user wants to work with C++.",
+        [{"id": "cpp", "markers": ["C++"]}],
+        [],
+    )["memory_recall"] == 1.0
