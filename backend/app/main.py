@@ -317,7 +317,14 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
         return match.group(0) if source_id in valid_ids else ""
 
     answer = re.sub(r"\[Source\s+(\d+)\]", keep_valid, answer).strip()
-    if not re.search(r"\[Source\s+\d+\]", answer) and sources:
+    has_citation = re.search(r"\[Source\s+\d+\]", answer)
+    is_abstention = re.search(
+        r"\b(?:does not specify|doesn't specify|not specified|does not state|"
+        r"doesn't state|couldn't find relevant information|no relevant information)\b",
+        answer,
+        flags=re.IGNORECASE,
+    )
+    if not has_citation and sources and not is_abstention:
         references = ", ".join(f"[Source {i}]" for i in range(1, len(sources) + 1))
         answer = f"{answer}\n\nSources: {references}"
     return answer
