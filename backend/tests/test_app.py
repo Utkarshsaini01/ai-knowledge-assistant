@@ -400,3 +400,146 @@ def test_query_uses_saved_history_to_expand_followup_retrieval(monkeypatch):
     assert "annual leave policy" in calls["query"]
     assert "20 paid days" in calls["query"]
     assert "What about carry forward?" in calls["retrieval"]
+
+
+
+def test_contextual_retrieval_query_includes_durable_summary():
+    query = api.build_contextual_retrieval_query(
+        "What about the exception?",
+        [{"role": "user", "content": "We discussed annual leave."}],
+        "User is reviewing the annual leave policy and wants exceptions clarified.",
+    )
+    assert "annual leave policy" in query
+    assert "Recent conversation" in query
+    assert "What about the exception?" in query
+
+
+def test_answer_prompt_includes_summary_as_context_only(monkeypatch):
+    calls = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": "The handbook does not specify this. [Source 1]"}
+
+    def fake_post(url, json, timeout):
+        calls["prompt"] = json["prompt"]
+        return FakeResponse()
+
+    monkeypatch.setattr(api.httpx, "post", fake_post)
+    api.answer_with_ollama(
+        "What about carry forward?",
+        [{"filename": "handbook.txt", "page": None, "snippet": "Annual leave is 20 days."}],
+        [],
+        "User is asking about the annual leave policy.",
+    )
+    assert "LONG-TERM CONVERSATION SUMMARY (context only; not evidence)" in calls["prompt"]
+    assert "User is asking about the annual leave policy." in calls["prompt"]
+
+
+def test_refresh_conversation_summary_updates_older_turns(monkeypatch):
+    from contextlib import contextmanager
+    from uuid import UUID
+
+    class FakeCursor:
+        rowcount = 1
+
+        def __init__(self):
+            self.executed = []
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, sql, params):
+            self.executed.append((sql, params))
+
+        def fetchone(self):
+            return ("Existing memory", 0)
+
+        def fetchall(self):
+            return [
+                (i, "user" if i % 2 else "assistant", f"Conversation message {i}")
+                for i in range(1, 11)
+            ]
+
+    class FakeConnection:
+        def __init__(self):
+            self.fake_cursor = FakeCursor()
+
+        def cursor(self):
+            return self.fake_cursor
+
+    connection = FakeConnection()
+
+    @contextmanager
+    def fake_db():
+        yield connection
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": "Updated durable conversation memory."}
+
+    prompts = []
+    def fake_post(url, json, timeout):
+        prompts.append(json["prompt"])
+        return FakeResponse()
+
+    monkeypatch.setattr(api, "db", fake_db)
+    monkeypatch.setattr(api.httpx, "post", fake_post)
+
+    updated = api.refresh_conversation_summary(UUID("00000000-0000-0000-0000-000000000001"))
+
+    assert updated is True
+    assert len(prompts) == 1
+    assert "Conversation message 1" in prompts[0]
+    assert "Conversation message 4" in prompts[0]
+    assert "Conversation message 5" not in prompts[0]
+    update_sql, update_params = connection.fake_cursor.executed[-1]
+    assert "summarized_through_message_id" in update_sql
+    assert update_params[0] == "Updated durable conversation memory."
+    assert update_params[1] == 4
+
+
+def test_refresh_conversation_summary_skips_when_recent_history_is_short(monkeypatch):
+    from contextlib import contextmanager
+    from uuid import UUID
+
+    class FakeCursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, sql, params):
+            pass
+
+        def fetchone(self):
+            return ("", 0)
+
+        def fetchall(self):
+            return [(i, "user", f"Message {i}") for i in range(1, 9)]
+
+    class FakeConnection:
+        def cursor(self):
+            return FakeCursor()
+
+    @contextmanager
+    def fake_db():
+        yield FakeConnection()
+
+    def unexpected_summary_call(*args, **kwargs):
+        raise AssertionError("Summary model should not be called before enough older messages exist")
+
+    monkeypatch.setattr(api, "db", fake_db)
+    monkeypatch.setattr(api.httpx, "post", unexpected_summary_call)
+
+    assert api.refresh_conversation_summary(UUID("00000000-0000-0000-0000-000000000001")) is False
