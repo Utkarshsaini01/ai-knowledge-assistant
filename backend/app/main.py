@@ -704,12 +704,12 @@ def _unsupported_relation_abstention(question: str, sources: list[dict]) -> str 
     """Abstain when a question asks whether two concepts are related but evidence keeps them separate."""
     import re
 
-    relation = re.search(r"\\b(as part of|part of|linked to|associated with)\\b", question, re.IGNORECASE)
+    relation = re.search(r"\b(as part of|part of|linked to|associated with)\b", question, re.IGNORECASE)
     if not relation:
         return None
     left = question[:relation.start()]
-    left = re.sub(r"^.*?\\b(?:require|requires|need|needs|is|are)\\b", "", left, flags=re.IGNORECASE)
-    left = re.sub(r"\\bspecifically\\b", "", left, flags=re.IGNORECASE)
+    left = re.sub(r"^.*?\b(?:require|requires|need|needs|is|are)\b", "", left, flags=re.IGNORECASE)
+    left = re.sub(r"\bspecifically\b", "", left, flags=re.IGNORECASE)
     right = question[relation.end():]
     left_terms = _answer_terms(left) - {"handbook", "specifically"}
     right_terms = _answer_terms(right) - {"respond", "response"}
@@ -718,7 +718,7 @@ def _unsupported_relation_abstention(question: str, sources: list[dict]) -> str 
 
     evidence_sentences = []
     for source in sources:
-        evidence_sentences.extend(re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip()))
+        evidence_sentences.extend(re.split(r"(?<=[.!?])\s+", source.get("snippet", "").strip()))
     relation_supported = any(
         len(left_terms & _answer_terms(sentence)) >= 1
         and len(right_terms & _answer_terms(sentence)) >= 2
@@ -745,13 +745,13 @@ def _answer_omits_enumerated_requirements(
         return False
     answer_terms = _answer_terms(answer)
     for source in sources:
-        for sentence in re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip()):
-            match = re.search(r"\\brequires?\\s+(.*)", sentence, re.IGNORECASE)
+        for sentence in re.split(r"(?<=[.!?])\s+", source.get("snippet", "").strip()):
+            match = re.search(r"\brequires?\s+(.*)", sentence, re.IGNORECASE)
             if not match:
                 continue
             clauses = [
                 clause.strip(" ,.")
-                for clause in re.split(r",\\s*|\\s+and\\s+", match.group(1))
+                for clause in re.split(r",\s*|\s+and\s+", match.group(1))
                 if clause.strip(" ,.")
             ]
             meaningful_clauses = [
