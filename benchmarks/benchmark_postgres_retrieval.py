@@ -16,6 +16,7 @@ from app.main import (
     db,
     embed,
     embedding_model,
+    normalize_query_for_retrieval,
     rerank_sources,
     retrieve_with_cursor,
 )
