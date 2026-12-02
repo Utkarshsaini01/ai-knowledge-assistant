@@ -679,7 +679,7 @@ def test_answer_with_ollama_falls_back_when_model_blends_unrelated_facts(monkeyp
     }]
 
     answer = api.answer_with_ollama(
-        "What is required for a severity-one production incident?",
+        "What is required for a severity-one incident?",
         sources,
     )
 
