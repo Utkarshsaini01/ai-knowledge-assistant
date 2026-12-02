@@ -667,14 +667,14 @@ def _answer_has_cross_sentence_fact_blend(answer: str, sources: list[dict]) -> b
 
     evidence_sentences = []
     for source in sources:
-        for sentence in re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip()):
+        for sentence in re.split(r"(?<=[.!?])\s+", source.get("snippet", "").strip()):
             terms = _answer_terms(sentence)
             if len(terms) >= 2:
                 evidence_sentences.append(terms)
 
-    for answer_sentence in re.split(r"(?<=[.!?])\\s+", answer.strip()):
+    for answer_sentence in re.split(r"(?<=[.!?])\s+", answer.strip()):
         # Citations and formatting should not affect the evidence comparison.
-        cleaned = re.sub(r"\\[Source\\s+\\d+\\]", "", answer_sentence, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\\[Source\s+\\d+\\]", "", answer_sentence, flags=re.IGNORECASE)
         answer_terms = _answer_terms(cleaned)
         if len(answer_terms) < 4:
             continue
