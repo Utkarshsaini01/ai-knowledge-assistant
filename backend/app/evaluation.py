@@ -61,3 +61,103 @@ def percentile(values: list[float], percentile_value: float) -> float:
     ordered = sorted(values)
     index = max(0, math.ceil((percentile_value / 100) * len(ordered)) - 1)
     return ordered[index]
+
+
+
+def evaluate_rag_answer(
+    answer: str,
+    sources: list[dict],
+    expected_facts: list[dict],
+    unsupported_facts: list[dict] | None = None,
+    abstention_markers: list[str] | None = None,
+) -> dict:
+    """Score answer facts, known unsupported claims, and citation-to-evidence alignment.
+
+    Marker matching is deliberately deterministic and should be treated as a
+    regression signal, not a semantic judge of answer correctness.
+    """
+    import re
+
+    answer_lower = answer.casefold()
+    citation_ids = [
+        int(value)
+        for value in re.findall(r"\[Source\s+(\d+)\]", answer, flags=re.IGNORECASE)
+    ]
+    valid_ids = {value for value in citation_ids if 1 <= value <= len(sources)}
+    invalid_citations = sum(1 for value in citation_ids if value < 1 or value > len(sources))
+
+    retained_fact_ids = []
+    omitted_fact_ids = []
+    grounded_fact_ids = []
+    supported_source_ids = set()
+    for fact in expected_facts:
+        markers = fact.get("answer_markers", [])
+        retained = any(marker.casefold() in answer_lower for marker in markers)
+        if not retained:
+            omitted_fact_ids.append(fact["id"])
+            continue
+        retained_fact_ids.append(fact["id"])
+        evidence_markers = fact.get("evidence_markers", [])
+        supporting_ids = {
+            source_id
+            for source_id in valid_ids
+            if any(
+                marker.casefold() in str(sources[source_id - 1].get("snippet", "")).casefold()
+                for marker in evidence_markers
+            )
+        }
+        if supporting_ids:
+            grounded_fact_ids.append(fact["id"])
+            supported_source_ids.update(supporting_ids)
+
+    unsupported_facts = unsupported_facts or []
+    unsupported_fact_ids = [
+        fact["id"]
+        for fact in unsupported_facts
+        if any(marker.casefold() in answer_lower for marker in fact.get("markers", []))
+    ]
+    unique_valid_citations = set(valid_ids)
+    citation_count = len(citation_ids)
+    expected_count = len(expected_facts)
+    retained_count = len(retained_fact_ids)
+    abstention_markers = abstention_markers or []
+    abstained = any(marker.casefold() in answer_lower for marker in abstention_markers)
+
+    return {
+        "expected_fact_count": expected_count,
+        "retained_fact_count": retained_count,
+        "retained_fact_ids": retained_fact_ids,
+        "omitted_fact_ids": omitted_fact_ids,
+        "answer_recall": retained_count / expected_count if expected_count else None,
+        "grounded_fact_count": len(grounded_fact_ids),
+        "grounded_fact_ids": grounded_fact_ids,
+        "grounded_fact_rate": len(grounded_fact_ids) / retained_count if retained_count else 0.0,
+        "unsupported_fact_count": len(unsupported_fact_ids),
+        "unsupported_fact_ids": unsupported_fact_ids,
+        "unsupported_fact_rate": (
+            len(unsupported_fact_ids) / len(unsupported_facts) if unsupported_facts else 0.0
+        ),
+        "citation_count": citation_count,
+        "unique_valid_citation_count": len(unique_valid_citations),
+        "invalid_citation_count": invalid_citations,
+        "citation_validity": (
+            (citation_count - invalid_citations) / citation_count if citation_count else 0.0
+        ),
+        "citation_precision": (
+            len(supported_source_ids) / len(unique_valid_citations)
+            if unique_valid_citations else 0.0
+        ),
+        "abstention_expected": bool(abstention_markers),
+        "abstained": abstained,
+        "abstention_correct": abstained if abstention_markers else None,
+    }
+
+
+def mean_optional_metric(results: list[dict], metric_name: str) -> float:
+    """Average a metric while excluding cases where it is not applicable."""
+    values = [
+        result[metric_name]
+        for result in results
+        if result.get(metric_name) is not None
+    ]
+    return sum(values) / len(values) if values else 0.0
