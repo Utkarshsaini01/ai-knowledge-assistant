@@ -35,7 +35,7 @@ def normalize_query_for_retrieval(question: str) -> str:
     import re
 
     def expand_severity(match):
-        return RETRIEVAL_QUERY_ALIASES[match.group(0).lower()]
+        return RETRIEVAL_QUERY_ALIASES[f"sev{match.group(1)}"]
 
     return re.sub(r"\bsev[\s-]?([123])\b", expand_severity, question, flags=re.IGNORECASE)
 
