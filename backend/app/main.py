@@ -565,7 +565,7 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
             candidates.append((score, len(overlap), source_index, sentence_index, sentence))
 
     candidates.sort(key=lambda item: (-item[0], -item[1], item[2], item[3]))
-    if not candidates or len(candidates[0][0:2]) == 0:
+    if not candidates:
         return "I couldn't find relevant information in the uploaded documents."
     # Require at least two distinct query-term matches; this prevents a broad
     # word such as "leave" from turning annual-leave text into a sick-leave answer.
@@ -573,6 +573,15 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
         return "The provided documents do not specify this information."
 
     selected = candidates[:max_sentences]
+    selected_terms = set().union(*(_answer_terms(item[4]) for item in selected))
+    distinction_terms = {
+        "sick", "maternity", "paternity", "parental", "casual",
+        "unpaid", "annual", "severity", "production",
+    }
+    required_distinctions = query_terms & distinction_terms
+    if not required_distinctions.issubset(selected_terms):
+        return "The provided documents do not specify this information."
+
     selected.sort(key=lambda item: (item[2], item[3]))
     unique = []
     seen = set()
