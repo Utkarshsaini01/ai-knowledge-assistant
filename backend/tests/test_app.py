@@ -130,6 +130,16 @@ def test_ensure_source_citations_preserves_valid_model_citation():
     assert answer == "Employees receive 20 days. [Source 1]"
 
 
+def test_ensure_source_citations_normalizes_verbose_source_labels():
+    sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
+    answer = api.ensure_source_citations(
+        "Annual leave is 20 days. [Source 1: handbook.txt, page N/A]",
+        sources,
+    )
+
+    assert answer == "Annual leave is 20 days. [Source 1]"
+
+
 def test_ensure_source_citations_removes_unknown_source_ids():
     sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
     answer = api.ensure_source_citations("Employees receive 20 days. [Source 9]", sources)
