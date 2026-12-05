@@ -698,20 +698,38 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
             score = len(overlap) / len(query_terms)
             candidates.append((score, len(overlap), source_index, sentence_index, sentence))
 
-    candidates.sort(key=lambda item: (-item[0], -item[1], item[2], item[3]))
     if not candidates:
         return "I couldn't find relevant information in the uploaded documents."
-    # Require at least two distinct query-term matches; this prevents a broad
-    # word such as "leave" from turning annual-leave text into a sick-leave answer.
-    if candidates[0][1] < 2 or candidates[0][0] < 0.2:
-        return "The provided documents do not specify this information."
 
-    best_score = candidates[0][0]
-    relevant_candidates = [
-        item for item in candidates
-        if item[0] >= max(0.15, best_score * 0.45)
+    # Select the best evidence sentence for each independently requested clause.
+    # This avoids pulling adjacent policies into a concise answer simply because
+    # they share broad terms such as "production", "release", or "deployment".
+    question_parts = [
+        part.strip(" ,?.")
+        for part in re.split(r"\s+and\s+", question, flags=re.IGNORECASE)
     ]
-    selected = relevant_candidates[:max_sentences]
+    selected = []
+    for part in question_parts:
+        part_terms = _answer_terms(part)
+        if len(part_terms) < 2:
+            continue
+        part_candidates = []
+        for _, _, source_index, sentence_index, sentence in candidates:
+            overlap = part_terms & _answer_terms(sentence)
+            score = len(overlap) / len(part_terms)
+            if len(overlap) >= 2 and score >= 0.2:
+                part_candidates.append(
+                    (score, len(overlap), source_index, sentence_index, sentence)
+                )
+        if part_candidates:
+            part_candidates.sort(
+                key=lambda item: (-item[0], -item[1], item[2], item[3])
+            )
+            selected.append(part_candidates[0])
+
+    if not selected:
+        return "The provided documents do not specify this information."
+    selected = selected[:max_sentences]
     selected_terms = set().union(*(_answer_terms(item[4]) for item in selected))
     # A heading or neighbouring sentence in the same retrieved chunk can supply
     # the policy category (for example, "Annual leave:") while the answer sentence
@@ -1047,6 +1065,24 @@ def _answer_omits_severity_level_requirements(
     return False
 
 
+def _answer_exceeds_requested_scope(question: str, answer: str) -> bool:
+    """Flag verbose generations that return substantially more claims than requested."""
+    import re
+
+    question_parts = [
+        part for part in re.split(r"\s+and\s+", question, flags=re.IGNORECASE)
+        if len(_answer_terms(part)) >= 2
+    ]
+    answer_text = re.sub(r"\[Source\s+\d+(?:\s*:[^\]]*)?\]", "", answer)
+    answer_sentences = [
+        sentence.strip()
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", answer_text)
+        if sentence.strip()
+    ]
+    allowed_sentences = max(2, len(question_parts) + 1)
+    return len(answer_sentences) > allowed_sentences
+
+
 def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dict] | None = None) -> bool:
     """Detect metadata-only or query-irrelevant model output."""
     import re
@@ -1067,6 +1103,8 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
             or _answer_omits_multi_part_requirements(question, answer, sources or [])
             or not extractive_is_abstention
         )
+    if _answer_exceeds_requested_scope(question, answer):
+        return True
     if _answer_omits_compound_evidence_facts(question, answer, sources or []):
         return True
     if _answer_omits_severity_level_requirements(question, answer, sources or []):
