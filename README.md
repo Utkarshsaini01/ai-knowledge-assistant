@@ -16,7 +16,8 @@ A local-first Retrieval-Augmented Generation (RAG) application for asking questi
 - Cross-encoder reranking of retrieved chunks before answer generation
 - Local LLM generation through Ollama
 - Source references returned with answers
-- React chat UI with document library, document deletion, and persistent conversation sidebar
+- React chat UI with document library, document deletion, and deletable persistent conversation sidebar
+- Inline answer citations without rendering a repeated retrieved-sources panel in the chat UI
 - PostgreSQL-backed conversation history with source-citation preservation
 - Context-aware multi-turn retrieval and answer generation
 - Rolling Ollama-generated conversation summaries with recent verbatim turns
@@ -59,10 +60,11 @@ On backend startup, the embedding model, cross-encoder reranker, and configured 
 - `DELETE /documents/{id}` — delete a document and its indexed chunks
 - `POST /conversations` — create a conversation
 - `GET /conversations` — list saved conversations
-- `GET /conversations/{id}` — load messages and their source references
+- `GET /conversations/{id}` — load saved messages
+- `DELETE /conversations/{id}` — delete one conversation and its messages without affecting documents
 - `POST /query` — retrieve relevant chunks and generate an answer; optionally pass `conversation_id` to continue a conversation
 
-Query responses include `conversation_id`, cross-encoder `rerank_score` values for the selected source chunks, and numbered `source_id` values that map to `[Source N]` citations in the answer. Conversation turns and source metadata are stored in PostgreSQL. Recent turns and a rolling summary are included as context for follow-up retrieval and answer generation; they are context, not evidence, and factual answers must still cite currently retrieved document chunks. Once enough older messages accumulate, a background task summarizes them and retains the latest six messages verbatim. Summary refresh failures do not fail the user's answer. If the local model omits citation markers, the API adds a source footer using only the chunks returned by retrieval; it never invents a source identifier.
+Query responses include `conversation_id`, cross-encoder `rerank_score` values for the selected source chunks, and numbered `source_id` values that map to `[Source N]` citations in the answer. Conversation turns and source metadata are stored in PostgreSQL. Recent turns and a rolling summary are included as context for follow-up retrieval and answer generation; they are context, not evidence, and factual answers must still cite currently retrieved document chunks. Once enough older messages accumulate, a background task summarizes them and retains the latest six messages verbatim. Summary refresh failures do not fail the user's answer. The API retains numbered source metadata for citation traceability, while the chat dashboard displays the answer and its inline citations without a separate list of every retrieved chunk. The API does not attach a blanket source footer when the model omits citations.
 
 ## Retrieval benchmark
 
