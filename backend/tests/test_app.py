@@ -1355,3 +1355,64 @@ def test_citations_are_assigned_by_sentence_level_evidence_not_chunk_overlap():
     assert "five consecutive minutes after deployment. [Source 2]" in grounded
     assert grounded.count("[Source 1]") == 2
     assert grounded.count("[Source 2]") == 3
+
+
+
+def test_compound_severity_answer_requires_each_level_and_its_sla():
+    question = "What are the triage deadlines for critical and high-severity vulnerabilities?"
+    sources = [{
+        "filename": "vulnerability-triage.txt",
+        "snippet": (
+            "Critical vulnerabilities must be triaged within 24 hours. "
+            "High-severity vulnerabilities must be triaged within five business days."
+        ),
+    }]
+
+    assert api._answer_omits_severity_level_requirements(
+        question,
+        "High-severity vulnerabilities must be triaged within five business days.",
+        sources,
+    )
+    assert not api._answer_omits_severity_level_requirements(
+        question,
+        (
+            "Critical vulnerabilities must be triaged within 24 hours. "
+            "High-severity vulnerabilities must be triaged within five business days."
+        ),
+        sources,
+    )
+
+
+def test_answer_with_ollama_recovers_both_severity_slas_when_model_omits_one(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "response": (
+                    "High-severity vulnerabilities must be triaged within five business days. "
+                    "[Source 1]"
+                )
+            }
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    source = {
+        "filename": "vulnerability-triage.txt",
+        "page": None,
+        "snippet": (
+            "Critical vulnerabilities must be triaged within 24 hours. "
+            "High-severity vulnerabilities must be triaged within five business days."
+        ),
+    }
+
+    answer = api.answer_with_ollama(
+        "What are the triage deadlines for critical and high-severity vulnerabilities?",
+        [source],
+    )
+
+    assert "Critical vulnerabilities" in answer
+    assert "24 hours" in answer
+    assert "High-severity vulnerabilities" in answer
+    assert "five business days" in answer
+    assert answer.count("[Source 1]") == 2
