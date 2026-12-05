@@ -376,7 +376,7 @@ def _is_abstention_response(answer: str) -> bool:
     """Recognize direct and qualified forms of an evidence-based abstention."""
     import re
 
-    return bool(re.search(
+    return re.search(
         r"\b(?:does not specify|do not specify|doesn't specify|don't specify|"
         r"does not specifically mention|not specified|not explicitly (?:stated|specified|mentioned)|"
         r"not (?:clearly )?(?:stated|specified) in (?:the )?(?:provided )?(?:documents|excerpts)|"
@@ -384,7 +384,7 @@ def _is_abstention_response(answer: str) -> bool:
         r"no relevant information)\b",
         answer,
         flags=re.IGNORECASE,
-    ))
+    )
 
 
 def _strip_retrieved_document_headings(answer: str, sources: list[dict]) -> str:
