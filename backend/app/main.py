@@ -394,6 +394,7 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
         answer = re.sub(r"(?im)^\s*Sources?:.*$", "", answer)
         return answer.strip()
 
+    answer = re.sub(r"(?im)^\s*Sources?:.*$", "", answer)
     sentences = re.split(r"(?<=[.!?])\s+", answer)
     grounded_sentences = []
     for sentence in sentences:
@@ -423,11 +424,16 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
         ]
 
         if cited_ids:
-            relevant_citations = [
-                source_id for source_id in cited_ids
-                if next((score for score, candidate_id in scored_sources if candidate_id == source_id), 0) >= 2
+            cited_scores = [
+                (score, source_id)
+                for score, source_id in scored_sources
+                if source_id in cited_ids
             ]
-            selected_ids = relevant_citations or best_ids[:1]
+            best_cited_score = max((score for score, _ in cited_scores), default=0)
+            selected_ids = (
+                [source_id for score, source_id in cited_scores if score == best_cited_score]
+                if best_cited_score >= 2 else best_ids[:1]
+            )
         else:
             selected_ids = best_ids[:1]
 
