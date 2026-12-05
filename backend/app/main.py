@@ -920,7 +920,7 @@ def _answer_omits_multi_part_requirements(
             "service", "system", "ticket", "within",
         }
         distinctive_evidence = evidence_terms - question_terms - generic_terms
-        if distinctive_evidence and not (answer_terms & distinctive_evidence):
+        if distinctive_evidence and len(answer_terms & distinctive_evidence) < min(2, len(distinctive_evidence)):
             return True
     return False
 
