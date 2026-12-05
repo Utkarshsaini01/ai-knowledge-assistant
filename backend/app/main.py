@@ -703,7 +703,7 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
 
     # Treat coordinated severity levels as separate requested entities.
     severity_patterns = {
-        "critical": r"\bcritical\\b",
+        "critical": r"\bcritical\b",
         "high": r"\bhigh[\s-]+severity\\b",
         "medium": r"\bmedium[\s-]+severity\\b",
         "low": r"\blow[\s-]+severity\\b",
