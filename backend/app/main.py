@@ -423,19 +423,10 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
             if score == best_overlap and score >= 2
         ]
 
-        if cited_ids:
-            cited_scores = [
-                (score, source_id)
-                for score, source_id in scored_sources
-                if source_id in cited_ids
-            ]
-            best_cited_score = max((score for score, _ in cited_scores), default=0)
-            selected_ids = (
-                [source_id for score, source_id in cited_scores if score == best_cited_score]
-                if best_cited_score >= 2 else best_ids[:1]
-            )
-        else:
-            selected_ids = best_ids[:1]
+        # A model-provided citation is only a hint. Never preserve it when
+        # another retrieved excerpt matches the claim more strongly.
+        cited_best_ids = [source_id for source_id in best_ids if source_id in cited_ids]
+        selected_ids = cited_best_ids[:1] if cited_best_ids else best_ids[:1]
 
         if selected_ids:
             sentence = claim + " " + " ".join(f"[Source {source_id}]" for source_id in selected_ids)
