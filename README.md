@@ -1,99 +1,124 @@
-# Atlas — AI Knowledge Assistant
+# Atlas — Local-First AI Knowledge Assistant
 
 ![Project checks](https://github.com/Utkarshsaini01/ai-knowledge-assistant/actions/workflows/tests.yml/badge.svg?branch=main)
 
-[Architecture](docs/architecture.md) · [Demo walkthrough](docs/demo.md)
+[Architecture](docs/architecture.md) · [Demo walkthrough](docs/demo.md) · [Benchmark methodology](benchmarks/README.md)
 
-A local-first Retrieval-Augmented Generation (RAG) application for asking questions over PDFs and text files, with concise, evidence-grounded answers and internally traceable citations.
+Atlas is a local-first Retrieval-Augmented Generation (RAG) application for asking questions over PDF and text documents. It combines PostgreSQL hybrid retrieval, cross-encoder reranking, and local LLM generation to produce concise, evidence-grounded answers. The chat interface stays focused on the conversation; source metadata and citation checks remain available internally through the API and evaluation pipeline.
 
-## MVP features
-- FastAPI document upload and query APIs
-- PDF and UTF-8 TXT extraction
-- Overlapping chunking with page metadata
-- Local sentence-transformer embeddings (384 dimensions)
-- PostgreSQL + pgvector cosine-similarity retrieval with full-text hybrid RRF
-- Deterministic query normalization for common incident-severity shorthand
-- Cross-encoder reranking of retrieved chunks before answer generation
-- Local LLM generation through Ollama
-- Source references returned with answers
-- React chat UI with document library, document deletion, and deletable persistent conversation sidebar
-- Clean question-and-answer chat UI that hides source names, page numbers, and citation markers from end users
-- PostgreSQL-backed conversation history with source-citation preservation
-- Context-aware multi-turn retrieval and answer generation
-- Rolling Ollama-generated conversation summaries with recent verbatim turns
-- Synthetic conversation-memory quality dataset and local Ollama evaluation runner
-- End-to-end RAG answer evaluation for answer facts, evidence-grounded citations, unsupported claims, and abstention
-- Conservative sentence-level evidence checks to reject claims that blend unrelated facts from separate source sentences
-- Pytest tests and GitHub Actions CI
+## Why this project
 
-## Demo walkthrough
+A useful document assistant needs more than a prompt sent to an LLM. It must retrieve relevant evidence, rank it, keep generated claims tied to that evidence, handle multi-turn questions without treating chat history as proof, and abstain when the indexed documents do not contain the answer.
 
-See [`docs/demo.md`](docs/demo.md) for a repeatable local demo using the synthetic handbook, suggested questions, and a short portfolio walkthrough.
+Atlas implements and tests that end-to-end workflow locally, without paid inference APIs or cloud infrastructure.
+
+## Core capabilities
+
+- **Document ingestion:** PDF and UTF-8 TXT extraction, overlapping chunking, page metadata, and 384-dimensional local embeddings.
+- **Hybrid retrieval:** PostgreSQL full-text search and pgvector cosine similarity, combined using reciprocal rank fusion (RRF).
+- **Reranking:** Cross-encoder scoring of retrieved query/chunk pairs before selecting context for generation.
+- **Grounded generation:** Local Ollama inference with sentence-level evidence checks, citation attribution, and conservative fallback/abstention behavior.
+- **Conversation continuity:** PostgreSQL-backed conversations, contextual follow-up retrieval, rolling summaries, and recent verbatim turns. Conversation history is context, never factual evidence.
+- **Lifecycle APIs:** Upload and delete documents; create, list, load, and delete conversations.
+- **Operational visibility:** Health and model warm-up status endpoints, with embedding, reranker, and Ollama warm-up performed asynchronously after API startup.
+- **Evaluation:** Automated tests plus synthetic retrieval, conversation-memory, and end-to-end answer-quality benchmarks.
+
+## Architecture
+
+The high-level data flow and key engineering decisions are documented in [docs/architecture.md](docs/architecture.md).
+
+## Tech stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite |
+| API | Python, FastAPI |
+| Persistence and retrieval | PostgreSQL, pgvector, PostgreSQL full-text search |
+| Embeddings | sentence-transformers/all-MiniLM-L6-v2 |
+| Reranking | cross-encoder/ms-marco-MiniLM-L-6-v2 |
+| Local generation | Ollama (default model: llama3.2:1b) |
+| Quality | Pytest, GitHub Actions, synthetic benchmark datasets |
 
 ## Run locally
-Requirements: Python 3.11+, Node.js 18+, Docker and Ollama.
 
-1. Start PostgreSQL: `docker compose up -d db`
-2. Install Ollama and pull a small model: `ollama pull llama3.2:1b`
-3. Backend:
-   ```bash
-   cd backend
-   python -m venv .venv && source .venv/bin/activate
-   pip install -r requirements-ai.txt
-   uvicorn app.main:app --reload
-   ```
-4. Frontend (new terminal):
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-5. Open http://localhost:5173. API docs: http://localhost:8000/docs.
+### Requirements
 
-On backend startup, the embedding model, cross-encoder reranker, and configured Ollama model are warmed in a background thread. The API starts serving immediately while warm-up runs. Check `GET /models/status` to see each component's state (`pending`, `warming`, `ready`, `failed`, or `unavailable`). If Ollama is offline, the API still starts and reports a partial warm-up; generation requests will return the normal Ollama-unavailable error. Set `MODEL_WARMUP_ON_STARTUP=false` to disable automatic warm-up and load models on demand. Override model names with `EMBEDDING_MODEL`, `RERANKER_MODEL`, and `OLLAMA_MODEL`.
+- Python 3.11+
+- Node.js 18+
+- Docker with Docker Compose
+- Ollama
 
-## API
-- `GET /health` — liveness check
-- `GET /models/status` — background embedding, reranker, and Ollama warm-up status
-- `GET /documents` — list indexed documents
-- `POST /documents` — multipart PDF/TXT upload
-- `DELETE /documents/{id}` — delete a document and its indexed chunks
-- `POST /conversations` — create a conversation
-- `GET /conversations` — list saved conversations
-- `GET /conversations/{id}` — load saved messages
-- `DELETE /conversations/{id}` — delete one conversation and its messages without affecting documents
-- `POST /query` — retrieve relevant chunks and generate an answer; optionally pass `conversation_id` to continue a conversation
+### 1. Start PostgreSQL
 
-Query responses include `conversation_id`, cross-encoder `rerank_score` values for the selected source chunks, and numbered `source_id` values that map to `[Source N]` citations in the answer. Conversation turns and source metadata are stored in PostgreSQL. Recent turns and a rolling summary are included as context for follow-up retrieval and answer generation; they are context, not evidence, and factual answers must still cite currently retrieved document chunks. Once enough older messages accumulate, a background task summarizes them and retains the latest six messages verbatim. Summary refresh failures do not fail the user's answer. The API and conversation history retain numbered source metadata for citation traceability and evaluation, while the chat dashboard presents a clean question-and-answer experience without exposing retrieved source names, page numbers, or citation markers. Citation and evidence checks remain internal to the backend. The API does not attach a blanket source footer when the model omits citations.
-
-## Retrieval benchmark
-
-A reproducible synthetic retrieval benchmark is provided in `benchmarks/`. It compares semantic-only, hybrid RRF, and hybrid RRF + cross-encoder reranking using chunk- and document-level metrics, with SQL and reranker latency reported separately. See [benchmark instructions](benchmarks/README.md). The benchmark does not claim end-to-end answer accuracy.
-
-## Conversation-memory quality benchmark
-
-Run the synthetic memory-quality evaluation against your local Ollama model:
+From the repository root:
 
 ```bash
-python benchmarks/benchmark_memory_quality.py
+docker compose up -d db
 ```
 
-The runner uses synthetic conversations (no personal data), scores retention of explicitly stated goals/preferences/constraints/decisions, checks for selected known unsupported-claim markers, records per-case generation latency, and writes `memory_quality_results.json`. Override the model, Ollama URL, timeout, or output path with `--model`, `--base-url`, `--timeout`, and `--output`. Scoring uses deterministic lexical markers and is a regression signal, not a semantic truth judge or production accuracy measurement. The benchmark does not modify PostgreSQL or the uploaded-document corpus.
+### 2. Start Ollama
 
-## Cost safety
-No AWS resources or paid APIs are required for local development. Embeddings and inference run locally. Use synthetic or public documents for demos.
+Install Ollama, then pull the default model:
 
-## Limitations
-- Scanned/image-only PDFs need OCR (not included).
-- Ollama must be running for answer generation.
-- No authentication or multi-tenant isolation; conversations and documents share one local workspace. Do not expose this MVP publicly with private documents.
-- Conversation summaries are compact contextual memory, not a verified knowledge store; current retrieved document chunks remain the source of truth.
-- Resume metrics will be added only after reproducible benchmark runs.
+```bash
+ollama pull llama3.2:1b
+```
 
+Keep the Ollama service running.
 
-## End-to-end RAG answer-quality evaluation
+### 3. Start the backend
 
-The repository includes four synthetic policy documents and a 20-case evaluation dataset (v1.3). Start PostgreSQL and Ollama, install the backend AI dependencies, then run these commands from the repository root:
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-ai.txt
+uvicorn app.main:app --reload
+```
+
+### 4. Start the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173). The API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+Upload a synthetic PDF or TXT file through the document library to start asking questions. For a repeatable walkthrough and suggested questions, see [docs/demo.md](docs/demo.md).
+
+### Model configuration
+
+The embedding model, cross-encoder reranker, and Ollama model are warmed in a background thread after API startup. The API can start serving while warm-up is in progress.
+
+- `GET /models/status` reports each component's state.
+- `MODEL_WARMUP_ON_STARTUP=false` disables automatic warm-up.
+- `EMBEDDING_MODEL`, `RERANKER_MODEL`, and `OLLAMA_MODEL` override the defaults.
+- `OLLAMA_BASE_URL` can point to a different local Ollama endpoint.
+
+## API overview
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health` | Liveness check |
+| `GET /models/status` | Embedding, reranker, and Ollama warm-up status |
+| `GET /documents` | List indexed documents |
+| `POST /documents` | Upload and index a PDF/TXT document |
+| `DELETE /documents/{id}` | Delete a document and its chunks |
+| `POST /conversations` | Create a conversation |
+| `GET /conversations` | List saved conversations |
+| `GET /conversations/{id}` | Load a conversation and its messages |
+| `DELETE /conversations/{id}` | Delete one conversation and its messages |
+| `POST /query` | Retrieve evidence and generate an answer |
+
+Query responses include the answer, conversation ID, and numbered source metadata. The UI intentionally presents a clean question-and-answer experience without exposing source filenames, page numbers, or citation markers. Citation and evidence checks remain internal to the backend and evaluation workflow.
+
+## End-to-end answer-quality evaluation
+
+The repository includes four synthetic policy documents and a 20-case answer-quality dataset (v1.3). With PostgreSQL and Ollama running, install the backend AI dependencies and run from the repository root:
 
 ```bash
 cd backend
@@ -103,6 +128,43 @@ python benchmarks/prepare_rag_eval_corpus.py
 python benchmarks/benchmark_rag_answers.py
 ```
 
-The preparation step is idempotent: it inserts only missing bundled fixtures and never updates or deletes existing documents or conversations. The evaluation exercises the production embedding, PostgreSQL hybrid retrieval, cross-encoder reranking, and Ollama generation path. It reports answer-fact recall, evidence grounding, unsupported-claim matches, citation validity/precision, abstention accuracy, and per-stage P50/P95 latency after model warm-up. See [benchmark instructions](benchmarks/README.md).
+### Latest recorded result
 
-Scores use deterministic lexical markers and are regression signals, not semantic truth judgments or production accuracy claims. Inspect generated answers and cited snippets in the JSON report. The runner reads the indexed corpus and does not mutate persistent application data. Do not put benchmark metrics on a resume until you have run the full evaluation locally and reviewed the report.
+<sub>Dataset v1.3 · 20 synthetic questions · run recorded 5 Dec 2026 · local machine results</sub>
+
+| Metric | Result |
+| --- | ---: |
+| Answer-fact recall | **94.44%** |
+| Grounded fact rate | **100%** |
+| Unsupported fact rate | **0%** |
+| Citation validity | **100%** |
+| Citation precision | **100%** |
+| Abstention accuracy | **100%** |
+
+Warm per-query latency:
+
+| Stage | P50 | P95 |
+| --- | ---: | ---: |
+| Embedding | 9.87 ms | 12.34 ms |
+| Hybrid retrieval | 21.14 ms | 28.19 ms |
+| Cross-encoder reranking | 15.45 ms | 26.32 ms |
+| Answer generation | 275.39 ms | 530.63 ms |
+| **End-to-end** | **325.49 ms** | **638.72 ms** |
+
+The one-time model warm-up was approximately 13.1 seconds and is reported separately from per-query latency.
+
+These results are regression measurements on a small, curated synthetic dataset—not production accuracy claims or a guarantee of performance on arbitrary documents. Answer recall is below 100%, so some expected facts were omitted in the recorded run. See [benchmark methodology and limitations](benchmarks/README.md), and inspect generated answers and evidence in the JSON report before comparing runs.
+
+## Cost and safety
+
+- No paid APIs, cloud services, or AWS resources are required for local development.
+- Embeddings, reranking, and generation run locally.
+- Use synthetic or public documents for demos.
+
+## Current limitations
+
+- Scanned/image-only PDFs are not OCR-processed.
+- Ollama must be running for answer generation.
+- This is a single-workspace MVP with no authentication or multi-tenant isolation. Do not expose it publicly with private documents.
+- Conversation summaries are contextual memory, not a verified knowledge store; current retrieved document chunks remain the source of factual answers.
+- Benchmark scores use deterministic lexical markers and should be treated as regression signals, not semantic truth judgments.
