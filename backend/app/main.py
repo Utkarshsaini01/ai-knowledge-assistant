@@ -944,7 +944,7 @@ def _answer_omits_compound_evidence_facts(
 
     parts = [
         part.strip(" ,?.")
-        for part in re.split(r"\\s+and\\s+", question, flags=re.IGNORECASE)
+        for part in re.split(r"\s+and\s+", question, flags=re.IGNORECASE)
     ]
     if len(parts) < 2:
         return False
@@ -958,13 +958,13 @@ def _answer_omits_compound_evidence_facts(
     }
     evidence_sentences = []
     for source in sources:
-        sentences = re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip())
+        sentences = re.split(r"(?<=[.!?])\s+", source.get("snippet", "").strip())
         for sentence in sentences:
             # Split coordinated evidence clauses so a neighbouring fact cannot
             # satisfy a different part of the user's compound question.
             evidence_sentences.extend(
                 clause.strip(" ,;")
-                for clause in re.split(r"\\s+and\\s+", sentence, flags=re.IGNORECASE)
+                for clause in re.split(r"\s+and\s+", sentence, flags=re.IGNORECASE)
                 if clause.strip(" ,;")
             )
 
@@ -989,8 +989,8 @@ def _answer_omits_compound_evidence_facts(
         # duration alone must not satisfy a separately requested threshold clause.
         asks_threshold = bool(part_terms & {"threshold", "error", "rate", "trigger"})
         if asks_threshold:
-            expected_percentages = set(re.findall(r"\\b\\d+(?:\\.\\d+)?\\s*%", best_sentence))
-            answered_percentages = set(re.findall(r"\\b\\d+(?:\\.\\d+)?\\s*%", answer))
+            expected_percentages = set(re.findall(r"\b\d+(?:\.\d+)?\s*%", best_sentence))
+            answered_percentages = set(re.findall(r"\b\d+(?:\.\d+)?\s*%", answer))
             if expected_percentages and not expected_percentages.issubset(answered_percentages):
                 return True
 
