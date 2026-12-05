@@ -44,7 +44,7 @@ def main() -> int:
         print("Required benchmark document(s) are not indexed:")
         for name in missing_files:
             print(f"  - {name}")
-        print("\nUpload samples/demo-handbook.txt through the app, then rerun this benchmark.")
+        print("\nRun python benchmarks/prepare_rag_eval_corpus.py from the repository root, then rerun this benchmark.")
         if available_files:
             print("\nCurrently indexed documents:")
             for name in available_files:
