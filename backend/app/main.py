@@ -378,7 +378,7 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
 
     valid_ids = set(range(1, len(sources) + 1))
     answer = re.sub(
-        r"\[Source\s+(\d+)\]",
+        r"\[Source\s+(\d+)(?:\s*:[^\]]*)?\]",
         lambda match: match.group(0) if int(match.group(1)) in valid_ids else "",
         answer,
     ).strip()
@@ -390,7 +390,7 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
         flags=re.IGNORECASE,
     )
     if is_abstention:
-        answer = re.sub(r"\s*\[Source\s+\d+\]", "", answer)
+        answer = re.sub(r"\s*\[Source\s+\d+(?:\s*:[^\]]*)?\]", "", answer)
         answer = re.sub(r"(?im)^\s*Sources?:.*$", "", answer)
         return answer.strip()
 
@@ -403,10 +403,10 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
             continue
         cited_ids = {
             int(value)
-            for value in re.findall(r"\[Source\s+(\d+)\]", sentence)
+            for value in re.findall(r"\[Source\s+(\d+)(?:\s*:[^\]]*)?\]", sentence)
             if 1 <= int(value) <= len(sources)
         }
-        claim = re.sub(r"\[Source\s+\d+\]", "", sentence).strip()
+        claim = re.sub(r"\[Source\s+\d+(?:\s*:[^\]]*)?\]", "", sentence).strip()
         claim_terms = _answer_terms(claim)
         if not claim_terms:
             grounded_sentences.append(sentence)
