@@ -418,7 +418,7 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
         scored_sources = []
         for source_id, source in enumerate(sources, start=1):
             evidence_sentences = re.split(
-                r"(?<=[.!?])\\s+", str(source.get("snippet", "")).strip()
+                r"(?<=[.!?])\s+", str(source.get("snippet", "")).strip()
             )
             best_source_overlap = max(
                 (
@@ -957,8 +957,8 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
         )
         extractive_answer = build_extractive_answer(question, sources or [])
         extractive_is_abstention = bool(re.search(
-            r"\\b(?:does not specify|do not specify|not specified|"
-            r"couldn't find relevant information)\\b",
+            r"\b(?:does not specify|do not specify|not specified|"
+            r"couldn't find relevant information)\b",
             extractive_answer,
             flags=re.IGNORECASE,
         ))
