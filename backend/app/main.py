@@ -395,7 +395,7 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
         return answer.strip()
 
     answer = re.sub(r"(?im)^\s*Sources?:.*$", "", answer)
-    sentences = re.split(r"(?<=[.!?])\s+", answer)
+    sentences = re.split(r"(?<=[.!?])\s+(?!\[Source\s+\d+\])", answer)
     grounded_sentences = []
     for sentence in sentences:
         sentence = sentence.strip()
