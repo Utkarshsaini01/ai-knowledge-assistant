@@ -936,6 +936,42 @@ def _answer_omits_multi_part_requirements(
     return False
 
 
+def _answer_omits_severity_level_requirements(
+    question: str, answer: str, sources: list[dict]
+) -> bool:
+    """Ensure compound severity questions retain each level's evidence-backed SLA."""
+    import re
+
+    severity_patterns = {
+        "critical": r"\\bcritical\\b",
+        "high": r"\\bhigh[\\s-]+severity\\b",
+        "medium": r"\\bmedium[\\s-]+severity\\b",
+        "low": r"\\blow[\\s-]+severity\\b",
+    }
+    question_text = question.casefold()
+    answer_text = answer.casefold()
+
+    for level, pattern in severity_patterns.items():
+        if not re.search(pattern, question_text):
+            continue
+        evidence_sentences = [
+            sentence.strip()
+            for source in sources
+            for sentence in re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip())
+            if re.search(pattern, sentence, flags=re.IGNORECASE)
+        ]
+        if not evidence_sentences:
+            continue
+        if not re.search(pattern, answer_text):
+            return True
+        expected_facts = set().union(*(
+            _number_unit_facts(sentence) for sentence in evidence_sentences
+        ))
+        if expected_facts and not expected_facts.issubset(_number_unit_facts(answer)):
+            return True
+    return False
+
+
 def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dict] | None = None) -> bool:
     """Detect metadata-only or query-irrelevant model output."""
     import re
@@ -967,6 +1003,8 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
             or _answer_omits_multi_part_requirements(question, answer, sources or [])
             or not extractive_is_abstention
         )
+    if _answer_omits_severity_level_requirements(question, answer, sources or []):
+        return True
     if _answer_has_numeric_evidence_conflict(question, answer, sources or []):
         return True
     if _answer_omits_multi_part_requirements(question, answer, sources or []):
