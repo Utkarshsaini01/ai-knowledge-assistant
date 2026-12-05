@@ -78,6 +78,23 @@ def test_rag_evaluation_does_not_mark_unanswerable_case_as_correct_abstention_wh
     assert result["unsupported_fact_ids"] == ["invented-sick-leave"]
 
 
+def test_rag_evaluation_uses_whole_phrase_boundaries_for_markers():
+    result = evaluate_rag_answer(
+        "The primary must page the secondary if the incident remains unresolved for 15 minutes.",
+        [{"snippet": "The incident remains unresolved for 15 minutes."}],
+        [{
+            "id": "fifteen-minute-threshold",
+            "answer_markers": ["15 minutes"],
+            "evidence_markers": ["remains unresolved for 15 minutes"],
+        }],
+        unsupported_facts=[{"id": "five-minute-threshold", "markers": ["5 minutes"]}],
+    )
+
+    assert result["answer_recall"] == 1.0
+    assert result["grounded_fact_rate"] == 1.0
+    assert result["unsupported_fact_ids"] == []
+
+
 def test_mean_optional_metric_ignores_not_applicable_cases():
     assert mean_optional_metric(
         [{"answer_recall": 1.0}, {"answer_recall": None}, {"answer_recall": 0.5}],
