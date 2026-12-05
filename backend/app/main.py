@@ -373,16 +373,15 @@ def retrieve(vector: list[float], top_k: int, question: str = "") -> list[dict]:
     with db() as conn, conn.cursor() as cur:
         return retrieve_with_cursor(cur, vector, question, top_k)
 def ensure_source_citations(answer: str, sources: list[dict]) -> str:
-    """Keep only in-range citations; never attach every retrieved chunk as a fallback."""
+    """Attach only the best-matching retrieved source to each uncited factual sentence."""
     import re
 
     valid_ids = set(range(1, len(sources) + 1))
-
-    def keep_valid(match):
-        source_id = int(match.group(1))
-        return match.group(0) if source_id in valid_ids else ""
-
-    answer = re.sub(r"\[Source\s+(\d+)\]", keep_valid, answer).strip()
+    answer = re.sub(
+        r"\[Source\s+(\d+)\]",
+        lambda match: match.group(0) if int(match.group(1)) in valid_ids else "",
+        answer,
+    ).strip()
     is_abstention = re.search(
         r"\b(?:does not specify|do not specify|doesn't specify|don't specify|"
         r"does not specifically mention|not specified|does not state|do not state|"
@@ -392,8 +391,53 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
     )
     if is_abstention:
         answer = re.sub(r"\s*\[Source\s+\d+\]", "", answer)
-        answer = re.sub(r"(?im)^\s*Sources?:\s*$", "", answer)
-    return answer.strip()
+        answer = re.sub(r"(?im)^\s*Sources?:.*$", "", answer)
+        return answer.strip()
+
+    sentences = re.split(r"(?<=[.!?])\s+", answer)
+    grounded_sentences = []
+    for sentence in sentences:
+        sentence = sentence.strip()
+        if not sentence or re.match(r"(?i)^sources?:", sentence):
+            continue
+        cited_ids = {
+            int(value)
+            for value in re.findall(r"\[Source\s+(\d+)\]", sentence)
+            if 1 <= int(value) <= len(sources)
+        }
+        claim = re.sub(r"\[Source\s+\d+\]", "", sentence).strip()
+        claim_terms = _answer_terms(claim)
+        if not claim_terms:
+            grounded_sentences.append(sentence)
+            continue
+
+        scored_sources = []
+        for source_id, source in enumerate(sources, start=1):
+            source_terms = _answer_terms(str(source.get("snippet", "")))
+            overlap = len(claim_terms & source_terms)
+            scored_sources.append((overlap, source_id))
+        best_overlap = max((score for score, _ in scored_sources), default=0)
+        best_ids = [
+            source_id for score, source_id in scored_sources
+            if score == best_overlap and score >= 2
+        ]
+
+        if cited_ids:
+            relevant_citations = [
+                source_id for source_id in cited_ids
+                if next((score for score, candidate_id in scored_sources if candidate_id == source_id), 0) >= 2
+            ]
+            selected_ids = relevant_citations or best_ids[:1]
+        else:
+            selected_ids = best_ids[:1]
+
+        if selected_ids:
+            sentence = claim + " " + " ".join(f"[Source {source_id}]" for source_id in selected_ids)
+        else:
+            sentence = claim
+        grounded_sentences.append(sentence)
+
+    return " ".join(grounded_sentences).strip()
 
 
 def build_contextual_retrieval_query(
@@ -945,7 +989,8 @@ def answer_with_ollama(
         "and do not invent facts. Cite a factual statement only with the source label whose excerpt "
         "directly supports that specific statement. Do not cite unrelated retrieved excerpts, do not "
         "attach every source to an answer, and do not append a separate Sources footer. Use only "
-        "source labels present in the excerpts. For questions about requirements, "
+        "source labels present in the excerpts. Prefer one factual statement per sentence so "
+        "each citation can be matched precisely. For questions about requirements, "
         "policies, or checklists, include every distinct relevant condition from the excerpts; "
         "do not omit items from a list. For yes/no questions asking whether one requirement is "
         "part of another process, answer that relationship explicitly; do not merely list nearby "
