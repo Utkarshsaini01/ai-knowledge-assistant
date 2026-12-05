@@ -1201,3 +1201,157 @@ def test_model_status_endpoint_reports_warmup_state():
     assert set(response.json()) == {
         "status", "embedding", "reranker", "ollama", "error"
     }
+
+
+def test_extractive_answer_uses_policy_heading_context_for_annual_leave_notice():
+    source = {
+        "filename": "demo-handbook.txt",
+        "snippet": (
+            "DEMO EMPLOYEE HANDBOOK Annual leave: Employees receive 20 days of paid "
+            "annual leave per calendar year. Leave requests should be submitted at "
+            "least five business days in advance."
+        ),
+    }
+
+    answer = api.build_extractive_answer(
+        "How far in advance should an employee submit an annual leave request?",
+        [source],
+    )
+
+    assert "five business days in advance" in answer
+    assert "[Source 1]" in answer
+
+
+def test_extractive_answer_uses_same_chunk_context_for_production_rollback():
+    source = {
+        "filename": "demo-engineering-runbook.txt",
+        "snippet": (
+            "DEMO ENGINEERING RUNBOOK Release process: Production releases are permitted "
+            "Monday through Thursday. Rollback trigger: Roll back a release when the "
+            "error rate remains above 5% for five consecutive minutes after deployment."
+        ),
+    }
+
+    answer = api.build_extractive_answer(
+        "What exact condition triggers a production rollback?",
+        [source],
+    )
+
+    assert "error rate remains above 5%" in answer
+    assert "five consecutive minutes" in answer
+    assert "[Source 1]" in answer
+
+
+def test_abstention_is_rejected_when_retrieved_evidence_answers_the_question():
+    source = {
+        "filename": "demo-handbook.txt",
+        "snippet": (
+            "DEMO EMPLOYEE HANDBOOK Annual leave: Employees receive 20 days of paid "
+            "annual leave per calendar year. Leave requests should be submitted at "
+            "least five business days in advance."
+        ),
+    }
+    answer = (
+        "The documents do not specify a particular advance notice requirement "
+        "for submitting an annual leave request."
+    )
+
+    assert api._generated_answer_is_unhelpful(
+        "How far in advance should an employee submit an annual leave request?",
+        answer,
+        [source],
+    )
+
+
+def test_abstention_is_preserved_when_only_a_different_leave_policy_is_retrieved():
+    source = {
+        "filename": "demo-handbook.txt",
+        "snippet": (
+            "Employees receive 20 days of paid annual leave per calendar year. "
+            "Leave requests should be submitted at least five business days in advance."
+        ),
+    }
+    answer = "The documents do not specify paid sick-leave days."
+
+    assert not api._generated_answer_is_unhelpful(
+        "How many paid sick-leave days are provided?",
+        answer,
+        [source],
+    )
+
+
+def test_answer_with_ollama_recovers_direct_evidence_after_model_abstention(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "response": (
+                    "The exact condition that triggers a production rollback is not "
+                    "specified in the provided excerpts."
+                )
+            }
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    source = {
+        "filename": "demo-engineering-runbook.txt",
+        "page": None,
+        "snippet": (
+            "DEMO ENGINEERING RUNBOOK Release process: Production releases are permitted "
+            "Monday through Thursday. Rollback trigger: Roll back a release when the "
+            "error rate remains above 5% for five consecutive minutes after deployment."
+        ),
+    }
+
+    answer = api.answer_with_ollama(
+        "What exact condition triggers a production rollback?",
+        [source],
+    )
+
+    assert "error rate remains above 5%" in answer
+    assert "five consecutive minutes" in answer
+    assert "[Source 1]" in answer
+
+
+def test_citations_are_assigned_by_sentence_level_evidence_not_chunk_overlap():
+    sources = [
+        {
+            "filename": "demo-handbook.txt",
+            "snippet": (
+                "DEMO EMPLOYEE HANDBOOK Deployment: Production deployments require "
+                "passing CI checks, an approved pull request, and a rollback plan. "
+                "Monitor error rate and latency after release."
+            ),
+        },
+        {
+            "filename": "demo-engineering-runbook.txt",
+            "snippet": (
+                "DEMO ENGINEERING RUNBOOK Release process: Production releases are "
+                "permitted Monday through Thursday between 10:00 and 16:00 UTC. "
+                "Rollback trigger: Roll back a release when the error rate remains "
+                "above 5% for five consecutive minutes after deployment. The release "
+                "owner must record the rollback decision and outcome in the deployment log."
+            ),
+        },
+    ]
+    answer = (
+        "Deployment: Production deployments require passing CI checks, an approved "
+        "pull request, and a rollback plan. Monitor error rate and latency after release. "
+        "Release process: Production releases are permitted Monday through Thursday "
+        "between 10:00 and 16:00 UTC. Rollback trigger: Roll back a release when the "
+        "error rate remains above 5% for five consecutive minutes after deployment. "
+        "The release owner must record the rollback decision and outcome in the "
+        "deployment log. [Source 2]"
+    )
+
+    grounded = api.ensure_source_citations(answer, sources)
+
+    assert (
+        "rollback plan. [Source 1] Monitor error rate and latency after release. [Source 1]"
+        in grounded
+    )
+    assert "10:00 and 16:00 UTC. [Source 2]" in grounded
+    assert "five consecutive minutes after deployment. [Source 2]" in grounded
+    assert grounded.count("[Source 1]") == 2
+    assert grounded.count("[Source 2]") == 3
