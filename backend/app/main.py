@@ -913,7 +913,13 @@ def _answer_omits_multi_part_requirements(
         if best_overlap < 2:
             continue
         evidence_terms = _answer_terms(best_sentence)
-        if len(answer_terms & evidence_terms) < 2:
+        generic_terms = {
+            "answer", "company", "document", "employee", "handbook", "information",
+            "must", "policy", "production", "question", "receive", "request",
+            "service", "system", "ticket", "within",
+        }
+        distinctive_evidence = evidence_terms - part_terms - generic_terms
+        if distinctive_evidence and not (answer_terms & distinctive_evidence):
             return True
     return False
 
