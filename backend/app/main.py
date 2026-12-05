@@ -887,7 +887,10 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
             "however", "but", "although", "it does mention", "this means",
             "therefore", "which is a type of", "includes time off",
         )
-        return any(bridge in tail for bridge in unsupported_bridges)
+        return (
+            any(bridge in tail for bridge in unsupported_bridges)
+            or _answer_omits_multi_part_requirements(question, answer, sources or [])
+        )
     if _answer_has_numeric_evidence_conflict(question, answer, sources or []):
         return True
     if _answer_omits_multi_part_requirements(question, answer, sources or []):
