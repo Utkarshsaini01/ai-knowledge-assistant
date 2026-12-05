@@ -1064,7 +1064,9 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
             or _answer_omits_multi_part_requirements(question, answer, sources or [])
             or not extractive_is_abstention
         )
-    if _answer_omits_compound_evidence_facts(question, answer, sources or []):\n        return True\n    if _answer_omits_severity_level_requirements(question, answer, sources or []):
+    if _answer_omits_compound_evidence_facts(question, answer, sources or []):
+        return True
+    if _answer_omits_severity_level_requirements(question, answer, sources or []):
         return True
     if _answer_has_numeric_evidence_conflict(question, answer, sources or []):
         return True
