@@ -1314,6 +1314,56 @@ def test_answer_with_ollama_recovers_direct_evidence_after_model_abstention(monk
     assert "[Source 1]" in answer
 
 
+def test_extractive_answer_selects_one_sentence_per_compound_question_clause():
+    sources = [
+        {
+            "filename": "demo-handbook.txt",
+            "snippet": (
+                "DEMO EMPLOYEE HANDBOOK Deployment: Production deployments require "
+                "passing CI checks, an approved pull request, and a rollback plan. "
+                "Monitor error rate and latency after release."
+            ),
+        },
+        {
+            "filename": "demo-engineering-runbook.txt",
+            "snippet": (
+                "DEMO ENGINEERING RUNBOOK Release process: Production releases are "
+                "permitted Monday through Thursday between 10:00 and 16:00 UTC. "
+                "Rollback trigger: Roll back a release when the error rate remains "
+                "above 5% for five consecutive minutes after deployment."
+            ),
+        },
+    ]
+
+    answer = api.build_extractive_answer(
+        "What is required before a production deployment, and what should be monitored after release?",
+        sources,
+    )
+
+    assert "passing CI checks" in answer
+    assert "approved pull request" in answer
+    assert "rollback plan" in answer
+    assert "Monitor error rate and latency after release" in answer
+    assert "Monday through Thursday" not in answer
+    assert "above 5%" not in answer
+    assert answer.count("[Source 1]") == 2
+
+
+def test_verbose_generation_is_rejected_when_it_exceeds_question_scope():
+    question = (
+        "What is required before a production deployment, and what should be monitored after release?"
+    )
+    answer = (
+        "Production deployments require passing CI checks, an approved pull request, and a rollback plan. "
+        "Monitor error rate and latency after release. "
+        "Production releases are permitted Monday through Thursday. "
+        "Roll back when the error rate remains above 5% for five consecutive minutes. "
+        "The release owner must record the rollback outcome."
+    )
+
+    assert api._answer_exceeds_requested_scope(question, answer)
+
+
 def test_citation_reassignment_splits_claims_and_ignores_model_source_hint():
     sources = [
         {
