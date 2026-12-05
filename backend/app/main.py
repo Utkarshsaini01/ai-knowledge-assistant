@@ -412,11 +412,22 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
             grounded_sentences.append(sentence)
             continue
 
+        # Match each answer sentence against individual evidence sentences, not
+        # the entire chunk. Long chunks often contain adjacent policies that can
+        # otherwise outscore the sentence that actually supports this claim.
         scored_sources = []
         for source_id, source in enumerate(sources, start=1):
-            source_terms = _answer_terms(str(source.get("snippet", "")))
-            overlap = len(claim_terms & source_terms)
-            scored_sources.append((overlap, source_id))
+            evidence_sentences = re.split(
+                r"(?<=[.!?])\\s+", str(source.get("snippet", "")).strip()
+            )
+            best_source_overlap = max(
+                (
+                    len(claim_terms & _answer_terms(evidence_sentence))
+                    for evidence_sentence in evidence_sentences
+                ),
+                default=0,
+            )
+            scored_sources.append((best_source_overlap, source_id))
         best_overlap = max((score for score, _ in scored_sources), default=0)
         best_ids = [
             source_id for score, source_id in scored_sources
@@ -688,12 +699,21 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
     ]
     selected = relevant_candidates[:max_sentences]
     selected_terms = set().union(*(_answer_terms(item[4]) for item in selected))
+    # A heading or neighbouring sentence in the same retrieved chunk can supply
+    # the policy category (for example, "Annual leave:") while the answer sentence
+    # itself supplies the notice period. Do not borrow that context from another
+    # retrieved document, which could turn a different policy into a false match.
+    selected_source_ids = {item[2] for item in selected}
+    selected_source_context = set().union(*(
+        _answer_terms(str(sources[source_id - 1].get("snippet", "")))
+        for source_id in selected_source_ids
+    ))
     distinction_terms = {
         "sick", "maternity", "paternity", "parental", "casual",
         "unpaid", "annual", "severity", "production",
     }
     required_distinctions = query_terms & distinction_terms
-    if not required_distinctions.issubset(selected_terms):
+    if not required_distinctions.issubset(selected_terms | selected_source_context):
         return "The provided documents do not specify this information."
 
     selected.sort(key=lambda item: (item[2], item[3]))
@@ -935,9 +955,17 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
             "however", "but", "although", "it does mention", "this means",
             "therefore", "which is a type of", "includes time off",
         )
+        extractive_answer = build_extractive_answer(question, sources or [])
+        extractive_is_abstention = bool(re.search(
+            r"\\b(?:does not specify|do not specify|not specified|"
+            r"couldn't find relevant information)\\b",
+            extractive_answer,
+            flags=re.IGNORECASE,
+        ))
         return (
             any(bridge in tail for bridge in unsupported_bridges)
             or _answer_omits_multi_part_requirements(question, answer, sources or [])
+            or not extractive_is_abstention
         )
     if _answer_has_numeric_evidence_conflict(question, answer, sources or []):
         return True
