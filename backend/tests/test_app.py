@@ -105,6 +105,9 @@ def test_compound_answer_guard_detects_missing_second_requirement():
 
     assert api._answer_omits_multi_part_requirements(question, incomplete, sources)
     assert not api._answer_omits_multi_part_requirements(question, complete, sources)
+    assert api._generated_answer_is_unhelpful(
+        question, "The handbook does not specify this information.", sources
+    )
 
 
 def test_ensure_source_citations_preserves_valid_model_citation():
