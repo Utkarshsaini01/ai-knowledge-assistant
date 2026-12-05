@@ -396,7 +396,9 @@ def _strip_retrieved_document_headings(answer: str, sources: list[dict]) -> str:
     for source in sources:
         snippet = str(source.get("snippet", ""))
         titles.update(re.findall(r"\bDEMO [A-Z][A-Z ]+(?: GUIDE)?(?=\s)", snippet))
-        labels.update(re.findall(r"\b([A-Z][A-Za-z -]{2,35}):", snippet))
+        for match in re.finditer(r"\b([A-Z][A-Za-z -]{2,45}):", snippet):
+            words = match.group(1).split()
+            labels.update(" ".join(words[index:]) for index in range(max(0, len(words) - 4), len(words)))
 
     cleaned = []
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", answer):
@@ -449,7 +451,11 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
             coverage = best_overlap / max(1, len(claim_terms))
             scored_sources.append((coverage, best_overlap, source_id))
 
-        best_score = max(scored_sources, default=(0.0, 0, 0))
+        best_score = min(
+            scored_sources,
+            key=lambda item: (-item[0], -item[1], item[2]),
+            default=(0.0, 0, 0),
+        )
         if best_score[1] >= 2 and best_score[0] >= 0.2:
             claim += f" [Source {best_score[2]}]"
         grounded_sentences.append(claim)
