@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, Bot, FileText, LoaderCircle, Menu, MessageSquare, Plus, Send, Sparkles, Trash2, UploadCloud, X } from "lucide-react";
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
+function cleanAnswer(value = "") {
+  return String(value)
+    .replace(/\[Source\s+\d+(?:\s*:[^\]]*)?\]/gi, "")
+    .replace(/^\s*Sources?:[^\n]*(?:\n|$)/gim, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+([,.;!?])/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
 
 export default function App() {
   const [documents,setDocuments]=useState([]),[conversations,setConversations]=useState([]),[activeConversationId,setActiveConversationId]=useState(null);
@@ -11,7 +20,7 @@ export default function App() {
   async function refresh(){try{const r=await fetch(`${API}/documents`);if(r.ok)setDocuments(await r.json())}catch{}}
   async function refreshConversations(){try{const r=await fetch(`${API}/conversations`);if(r.ok)setConversations(await r.json())}catch{}}
   async function loadConversation(id){
-    try{const r=await fetch(`${API}/conversations/${id}`);const d=await r.json();if(!r.ok)throw Error(d.detail||"Could not load conversation");setActiveConversationId(id);setMessages(d.messages||[]);setMobileMenuOpen(false);setError("");setNotice("")}
+    try{const r=await fetch(`${API}/conversations/${id}`);const d=await r.json();if(!r.ok)throw Error(d.detail||"Could not load conversation");setActiveConversationId(id);setMessages((d.messages||[]).map(m=>m.role==="assistant"?{...m,text:cleanAnswer(m.text)}:m));setMobileMenuOpen(false);setError("");setNotice("")}
     catch(e){setError(e.message)}
   }
   async function deleteConversation(conversation){
@@ -51,7 +60,7 @@ export default function App() {
       if(!conversationId){const created=await fetch(`${API}/conversations`,{method:"POST"});const payload=await created.json();if(!created.ok)throw Error(payload.detail||"Could not create conversation");conversationId=payload.id;setActiveConversationId(conversationId)}
       const r=await fetch(`${API}/query`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,top_k:5,conversation_id:conversationId})});
       const d=await r.json();if(!r.ok)throw Error(d.detail||"Query failed");
-      setMessages(old=>[...old,{role:"assistant",text:d.answer}]);setActiveConversationId(d.conversation_id||conversationId);await refreshConversations();
+      setMessages(old=>[...old,{role:"assistant",text:cleanAnswer(d.answer)}]);setActiveConversationId(d.conversation_id||conversationId);await refreshConversations();
     }catch(e){
       setMessages(old=>{
         let failedIndex=-1;
