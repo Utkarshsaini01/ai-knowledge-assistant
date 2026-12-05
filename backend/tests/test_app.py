@@ -130,6 +130,31 @@ def test_ensure_source_citations_preserves_valid_model_citation():
     assert answer == "Employees receive 20 days. [Source 1]"
 
 
+def test_ensure_source_citations_corrects_a_valid_but_weaker_model_citation():
+    sources = [
+        {
+            "filename": "demo-handbook.txt",
+            "snippet": (
+                "Production deployments require passing CI checks, an approved pull request, "
+                "and a rollback plan. Monitor error rate and latency after release."
+            ),
+        },
+        {
+            "filename": "demo-engineering-runbook.txt",
+            "snippet": (
+                "Production releases are permitted Monday through Thursday. "
+                "Roll back when error rate remains above 5% for five consecutive minutes."
+            ),
+        },
+    ]
+    answer = api.ensure_source_citations(
+        "Monitor error rate and latency after release. [Source 2]",
+        sources,
+    )
+
+    assert answer == "Monitor error rate and latency after release. [Source 1]"
+
+
 def test_ensure_source_citations_normalizes_verbose_source_labels():
     sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
     answer = api.ensure_source_citations(
