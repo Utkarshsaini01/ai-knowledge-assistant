@@ -85,6 +85,28 @@ def test_ensure_source_citations_does_not_attach_unrelated_sources():
     assert answer == "Employees receive 20 days of leave."
 
 
+def test_compound_answer_guard_detects_missing_second_requirement():
+    question = (
+        "How often must production service credentials be rotated, "
+        "and what should happen if exposure is suspected?"
+    )
+    sources = [{
+        "filename": "security.txt",
+        "snippet": (
+            "Production service credentials must be rotated every 90 days. "
+            "Suspected credential exposure must be reported to the security team immediately."
+        ),
+    }]
+    incomplete = "Production service credentials must be rotated every 90 days. [Source 1]"
+    complete = (
+        "Production service credentials must be rotated every 90 days. "
+        "Suspected exposure must be reported to the security team immediately. [Source 1]"
+    )
+
+    assert api._answer_omits_multi_part_requirements(question, incomplete, sources)
+    assert not api._answer_omits_multi_part_requirements(question, complete, sources)
+
+
 def test_ensure_source_citations_preserves_valid_model_citation():
     sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
     answer = api.ensure_source_citations("Employees receive 20 days. [Source 1]", sources)
