@@ -80,7 +80,7 @@ def test_rag_evaluation_does_not_mark_unanswerable_case_as_correct_abstention_wh
 
 def test_rag_evaluation_uses_whole_phrase_boundaries_for_markers():
     result = evaluate_rag_answer(
-        "The primary must page the secondary if the incident remains unresolved for 15 minutes.",
+        "The primary must page the secondary if the incident remains unresolved for 15 minutes. [Source 1]",
         [{"snippet": "The incident remains unresolved for 15 minutes."}],
         [{
             "id": "fifteen-minute-threshold",
