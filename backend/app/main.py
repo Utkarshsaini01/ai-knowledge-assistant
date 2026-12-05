@@ -943,21 +943,21 @@ def _answer_omits_severity_level_requirements(
     import re
 
     severity_patterns = {
-        "critical": r"\\bcritical\\b",
-        "high": r"\\bhigh[\\s-]+severity\\b",
-        "medium": r"\\bmedium[\\s-]+severity\\b",
-        "low": r"\\blow[\\s-]+severity\\b",
+        "critical": r"\bcritical\b",
+        "high": r"\bhigh[\s-]+severity\b",
+        "medium": r"\bmedium[\s-]+severity\b",
+        "low": r"\blow[\s-]+severity\b",
     }
     question_text = question.casefold()
     answer_text = answer.casefold()
 
-    for level, pattern in severity_patterns.items():
+    for pattern in severity_patterns.values():
         if not re.search(pattern, question_text):
             continue
         evidence_sentences = [
             sentence.strip()
             for source in sources
-            for sentence in re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip())
+            for sentence in re.split(r"(?<=[.!?])\s+", source.get("snippet", "").strip())
             if re.search(pattern, sentence, flags=re.IGNORECASE)
         ]
         if not evidence_sentences:
