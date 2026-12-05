@@ -27,9 +27,10 @@ PostgreSQL + pgvector + conversations
 - Embeddings and generation are executed locally.
 - Local ML and Ollama models are warmed asynchronously after API startup; `GET /models/status` exposes per-component state without blocking liveness checks.
 - Each chunk retains document ID, filename and page metadata for traceable citations.
-- Query responses number retrieved chunks and constrain displayed source citations to that retrieved set; missing model citations receive a transparent source footer.
+- Query responses retain numbered source metadata for traceability; the chat UI keeps citations inline and does not render every retrieved chunk as a separate source panel.
+- Generated answers are instructed to cite only excerpts that directly support each claim; missing citations are not replaced with a blanket list of retrieved chunks.
 - Retrieval is independently testable from generation.
-- Conversations and messages are stored separately from document records; deleting a conversation cascades only to its messages.
+- Conversations and messages are stored separately from document records; deleting a conversation cascades only to its messages and leaves indexed documents untouched.
 - Deleting a document cascades to its indexed chunks and leaves conversations and other documents untouched.
 - Recent conversation turns help resolve follow-up questions, but are never treated as evidence; current retrieved document chunks remain the source of factual citations.
 - The conversation summary is updated in a background task after enough older messages accumulate; the latest six messages remain verbatim.
