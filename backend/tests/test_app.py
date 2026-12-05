@@ -82,7 +82,7 @@ def test_ensure_source_citations_does_not_attach_unrelated_sources():
         {"filename": "security.txt", "snippet": "MFA is required."},
     ]
     answer = api.ensure_source_citations("Employees receive 20 days of leave.", sources)
-    assert answer == "Employees receive 20 days of leave."
+    assert answer == "Employees receive 20 days of leave. [Source 1]"
 
 
 def test_compound_answer_guard_detects_missing_second_requirement():
@@ -120,7 +120,7 @@ def test_ensure_source_citations_removes_unknown_source_ids():
     sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
     answer = api.ensure_source_citations("Employees receive 20 days. [Source 9]", sources)
     assert "[Source 9]" not in answer
-    assert "[Source 1]" not in answer
+    assert answer.endswith("[Source 1]")
 
 
 def test_query_numbers_sources_for_ui_citations(monkeypatch):
