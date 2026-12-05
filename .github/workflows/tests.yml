@@ -46,6 +46,9 @@ jobs:
       - name: Compile backend and benchmark Python files
         working-directory: backend
         run: python -m compileall -q app tests ../benchmarks
+      - name: Validate RAG evaluation dataset and sample fixtures
+        working-directory: backend
+        run: python ../benchmarks/validate_rag_eval_dataset.py
       - name: Run backend tests
         working-directory: backend
         run: pytest -q
