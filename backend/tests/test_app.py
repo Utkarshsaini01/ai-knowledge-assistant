@@ -1336,8 +1336,8 @@ def test_citation_reassignment_splits_claims_and_ignores_model_source_hint():
         "DEMO EMPLOYEE HANDBOOK Deployment: Production deployments require passing "
         "CI checks, an approved pull request, and a rollback plan. "
         "Monitor error rate and latency after release. "
-        "Production releases are permitted Monday through Thursday between 10:00 "
-        "and 16:00 UTC. [Source 2]"
+        "Release process: Production releases are permitted Monday through Thursday "
+        "between 10:00 and 16:00 UTC. [Source 2]"
     )
 
     grounded = api.ensure_source_citations(answer, sources)
