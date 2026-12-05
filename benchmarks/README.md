@@ -45,11 +45,14 @@ Scoring is deterministic lexical marker matching. It catches known regressions i
 
 ## End-to-end RAG answer-quality benchmark
 
-Index all four bundled synthetic policy documents from `samples/` (`demo-handbook.txt`, `demo-engineering-runbook.txt`, `demo-security-standards.txt`, and `demo-support-operations.txt`) using the app's upload flow. Start PostgreSQL and Ollama, and install the AI dependencies. Then run from the repository root:
+Start PostgreSQL and Ollama, and install the AI dependencies. From the repository root, safely index any missing bundled evaluation fixtures, then run the benchmark:
 
 ```bash
+python benchmarks/prepare_rag_eval_corpus.py
 python benchmarks/benchmark_rag_answers.py
 ```
+
+The preparation script inserts only fixture filenames that are not already indexed. It never updates or deletes existing documents and does not touch conversations. It is safe to rerun; already indexed fixtures are skipped. The benchmark then evaluates all four sample documents across 20 questions.
 
 The runner exercises the same local embedding, PostgreSQL hybrid retrieval, cross-encoder reranking, and Ollama answer-generation functions used by the API. Because the benchmark runs in its own Python process (separate from the API server), it explicitly warms the embedding model, reranker, and Ollama model before starting per-query latency measurements. The report records this one-time `model_warmup_ms` separately from query latency, along with each component's warm-up status. Dataset v1.3 evaluates 20 synthetic questions across four independent policy documents. It covers leave and incident policies, service objectives, on-call escalation, release windows, rollback thresholds, production access, credential rotation, data handling, vulnerability triage, support acknowledgement SLAs, customer updates, and ticket escalation. It retains explicit unsupported-claim checks, an unanswerable sick-leave question, and a cross-section relation check. Each case is scored only against its designated document, while retrieval candidates still compete across the full indexed corpus. It reports answer-fact recall, whether retained facts have supporting cited snippets, known unsupported-claim matches, citation-ID validity, citation precision, abstention accuracy, and per-stage P50/P95 latency after warm-up. The JSON report is written to `rag_answer_quality_results.json`; set `RAG_EVAL_OUTPUT` to change the output path.
 
