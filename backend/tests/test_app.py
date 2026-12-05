@@ -110,6 +110,20 @@ def test_compound_answer_guard_detects_missing_second_requirement():
     )
 
 
+def test_compound_answer_guard_rejects_abstention_when_each_ticket_rule_is_present():
+    question = "How should priority-one and priority-two tickets be escalated?"
+    sources = [{
+        "filename": "support.txt",
+        "snippet": (
+            "A priority-one ticket must be escalated to the incident commander immediately. "
+            "A priority-two ticket is escalated to the support lead if it remains unresolved for one business day."
+        ),
+    }]
+    answer = "The handbook does not specify how priority-one and priority-two tickets should be escalated."
+
+    assert api._generated_answer_is_unhelpful(question, answer, sources)
+
+
 def test_ensure_source_citations_preserves_valid_model_citation():
     sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
     answer = api.ensure_source_citations("Employees receive 20 days. [Source 1]", sources)
