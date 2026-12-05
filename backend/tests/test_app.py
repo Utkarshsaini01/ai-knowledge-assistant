@@ -76,13 +76,13 @@ def test_query_returns_answer_and_sources(monkeypatch):
     assert response.json()["conversation_id"] == "00000000-0000-0000-0000-000000000001"
 
 
-def test_ensure_source_citations_adds_fallback_when_model_omits_them():
+def test_ensure_source_citations_does_not_attach_unrelated_sources():
     sources = [
         {"filename": "handbook.txt", "snippet": "Annual leave is 20 days."},
         {"filename": "security.txt", "snippet": "MFA is required."},
     ]
     answer = api.ensure_source_citations("Employees receive 20 days of leave.", sources)
-    assert answer.endswith("Sources: [Source 1], [Source 2]")
+    assert answer == "Employees receive 20 days of leave."
 
 
 def test_ensure_source_citations_preserves_valid_model_citation():
@@ -95,7 +95,7 @@ def test_ensure_source_citations_removes_unknown_source_ids():
     sources = [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}]
     answer = api.ensure_source_citations("Employees receive 20 days. [Source 9]", sources)
     assert "[Source 9]" not in answer
-    assert "Sources: [Source 1]" in answer
+    assert "[Source 1]" not in answer
 
 
 def test_query_numbers_sources_for_ui_citations(monkeypatch):
@@ -921,6 +921,74 @@ def test_ensure_source_citations_strips_citations_from_abstentions():
         [{"filename": "handbook.txt", "snippet": "Annual leave is 20 days."}],
     )
     assert answer == "The provided documents do not specify this information."
+
+
+def test_delete_conversation_removes_conversation_and_returns_id(monkeypatch):
+    from contextlib import contextmanager
+
+    class FakeCursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, sql, params):
+            assert "DELETE FROM conversations" in sql
+            self.conversation_id = params[0]
+
+        def fetchone(self):
+            return (self.conversation_id,)
+
+    class FakeConnection:
+        def cursor(self):
+            return FakeCursor()
+
+    @contextmanager
+    def fake_db():
+        yield FakeConnection()
+
+    monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "db", fake_db)
+    conversation_id = "00000000-0000-0000-0000-000000000123"
+
+    response = client.delete(f"/conversations/{conversation_id}")
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True, "conversation_id": conversation_id}
+
+
+def test_delete_conversation_returns_404_when_not_found(monkeypatch):
+    from contextlib import contextmanager
+
+    class FakeCursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, sql, params):
+            assert "DELETE FROM conversations" in sql
+
+        def fetchone(self):
+            return None
+
+    class FakeConnection:
+        def cursor(self):
+            return FakeCursor()
+
+    @contextmanager
+    def fake_db():
+        yield FakeConnection()
+
+    monkeypatch.setattr(api, "ensure_schema", lambda: None)
+    monkeypatch.setattr(api, "db", fake_db)
+
+    response = client.delete("/conversations/00000000-0000-0000-0000-000000000123")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Conversation not found"
 
 
 def test_delete_document_removes_document_and_returns_id(monkeypatch):
