@@ -893,6 +893,7 @@ def _answer_omits_multi_part_requirements(
         return False
 
     answer_terms = _answer_terms(answer)
+    question_terms = _answer_terms(question)
     evidence_sentences = []
     for source in sources:
         evidence_sentences.extend(
@@ -918,7 +919,7 @@ def _answer_omits_multi_part_requirements(
             "must", "policy", "production", "question", "receive", "request",
             "service", "system", "ticket", "within",
         }
-        distinctive_evidence = evidence_terms - part_terms - generic_terms
+        distinctive_evidence = evidence_terms - question_terms - generic_terms
         if distinctive_evidence and not (answer_terms & distinctive_evidence):
             return True
     return False
