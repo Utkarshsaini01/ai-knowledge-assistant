@@ -936,6 +936,62 @@ def _answer_omits_multi_part_requirements(
     return False
 
 
+def _answer_omits_compound_evidence_facts(
+    question: str, answer: str, sources: list[dict]
+) -> bool:
+    """Check that each independently requested clause retains its evidence-backed fact."""
+    import re
+
+    parts = [
+        part.strip(" ,?.")
+        for part in re.split(r"\\s+and\\s+", question, flags=re.IGNORECASE)
+    ]
+    if len(parts) < 2:
+        return False
+
+    answer_terms = _answer_terms(answer)
+    question_terms = _answer_terms(question)
+    generic_terms = {
+        "answer", "company", "document", "employee", "handbook", "information",
+        "must", "policy", "production", "question", "receive", "request",
+        "service", "system", "ticket", "within",
+    }
+    evidence_sentences = [
+        sentence.strip()
+        for source in sources
+        for sentence in re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip())
+        if sentence.strip()
+    ]
+
+    for part in parts:
+        part_terms = _answer_terms(part)
+        if len(part_terms) < 2:
+            continue
+        matches = [
+            (len(part_terms & _answer_terms(sentence)), sentence)
+            for sentence in evidence_sentences
+        ]
+        best_overlap, best_sentence = max(matches, default=(0, ""))
+        if best_overlap < 2:
+            continue
+
+        evidence_terms = _answer_terms(best_sentence)
+        distinctive_terms = evidence_terms - question_terms - generic_terms
+        if distinctive_terms and not (answer_terms & distinctive_terms):
+            return True
+
+        # Percentages are commonly the threshold in operational questions;
+        # duration alone must not satisfy a separately requested threshold clause.
+        asks_threshold = bool(part_terms & {"threshold", "error", "rate", "trigger"})
+        if asks_threshold:
+            expected_percentages = set(re.findall(r"\\b\\d+(?:\\.\\d+)?\\s*%", best_sentence))
+            answered_percentages = set(re.findall(r"\\b\\d+(?:\\.\\d+)?\\s*%", answer))
+            if expected_percentages and not expected_percentages.issubset(answered_percentages):
+                return True
+
+    return False
+
+
 def _answer_omits_severity_level_requirements(
     question: str, answer: str, sources: list[dict]
 ) -> bool:
@@ -1003,7 +1059,7 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
             or _answer_omits_multi_part_requirements(question, answer, sources or [])
             or not extractive_is_abstention
         )
-    if _answer_omits_severity_level_requirements(question, answer, sources or []):
+    if _answer_omits_compound_evidence_facts(question, answer, sources or []):\n        return True\n    if _answer_omits_severity_level_requirements(question, answer, sources or []):
         return True
     if _answer_has_numeric_evidence_conflict(question, answer, sources or []):
         return True
