@@ -1416,3 +1416,122 @@ def test_answer_with_ollama_recovers_both_severity_slas_when_model_omits_one(mon
     assert "High-severity vulnerabilities" in answer
     assert "five business days" in answer
     assert answer.count("[Source 1]") == 2
+
+def test_compound_evidence_guard_requires_storage_destination_and_prohibition():
+    question = (
+        "Where must production credentials be stored, and where must they never be committed?"
+    )
+    sources = [{
+        "filename": "demo-security.txt",
+        "snippet": (
+            "Production credentials must be stored in the approved secrets manager "
+            "and must never be committed to source control."
+        ),
+    }]
+
+    assert api._answer_omits_compound_evidence_facts(
+        question,
+        "Production credentials must never be committed to source control.",
+        sources,
+    )
+    assert not api._answer_omits_compound_evidence_facts(
+        question,
+        (
+            "Production credentials must be stored in the approved secrets manager. "
+            "They must never be committed to source control."
+        ),
+        sources,
+    )
+
+
+def test_compound_evidence_guard_requires_percentage_threshold_and_duration():
+    question = (
+        "What error rate triggers a production rollback, and for how long must it persist?"
+    )
+    sources = [{
+        "filename": "demo-engineering-runbook.txt",
+        "snippet": (
+            "Roll back a release when the error rate remains above 5% "
+            "for five consecutive minutes after deployment."
+        ),
+    }]
+
+    assert api._answer_omits_compound_evidence_facts(
+        question,
+        "The error rate must persist for five consecutive minutes after deployment.",
+        sources,
+    )
+    assert not api._answer_omits_compound_evidence_facts(
+        question,
+        (
+            "Roll back when the error rate remains above 5% "
+            "for five consecutive minutes after deployment."
+        ),
+        sources,
+    )
+
+
+def test_answer_with_ollama_recovers_omitted_credential_storage_destination(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "response": (
+                    "Production credentials must never be committed to source control. "
+                    "[Source 1]"
+                )
+            }
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    source = {
+        "filename": "demo-security.txt",
+        "page": None,
+        "snippet": (
+            "Production credentials must be stored in the approved secrets manager "
+            "and must never be committed to source control."
+        ),
+    }
+
+    answer = api.answer_with_ollama(
+        "Where must production credentials be stored, and where must they never be committed?",
+        [source],
+    )
+
+    assert "approved secrets manager" in answer
+    assert "never be committed to source control" in answer
+    assert answer.count("[Source 1]") >= 1
+
+
+def test_answer_with_ollama_recovers_omitted_rollback_percentage_threshold(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "response": (
+                    "The error rate must persist for five consecutive minutes "
+                    "after deployment. [Source 1]"
+                )
+            }
+
+    monkeypatch.setattr(api.httpx, "post", lambda *args, **kwargs: FakeResponse())
+    source = {
+        "filename": "demo-engineering-runbook.txt",
+        "page": None,
+        "snippet": (
+            "Roll back a release when the error rate remains above 5% "
+            "for five consecutive minutes after deployment."
+        ),
+    }
+
+    answer = api.answer_with_ollama(
+        "What error rate triggers a production rollback, and for how long must it persist?",
+        [source],
+    )
+
+    assert "above 5%" in answer
+    assert "five consecutive minutes" in answer
+    assert "[Source 1]" in answer
