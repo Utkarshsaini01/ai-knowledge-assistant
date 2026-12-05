@@ -379,7 +379,7 @@ def ensure_source_citations(answer: str, sources: list[dict]) -> str:
     valid_ids = set(range(1, len(sources) + 1))
     answer = re.sub(
         r"\[Source\s+(\d+)(?:\s*:[^\]]*)?\]",
-        lambda match: match.group(0) if int(match.group(1)) in valid_ids else "",
+        lambda match: f"[Source {int(match.group(1))}]" if int(match.group(1)) in valid_ids else "",
         answer,
     ).strip()
     is_abstention = re.search(
