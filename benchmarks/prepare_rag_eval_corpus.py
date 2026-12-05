@@ -37,7 +37,9 @@ def main() -> int:
         sample_paths[filename] = path
 
     rag.ensure_schema()
-    existing = set(rag.get_indexed_filenames())
+    with rag.db() as conn, conn.cursor() as cur:
+        cur.execute("SELECT DISTINCT filename FROM documents")
+        existing = {row[0] for row in cur.fetchall()}
     inserted = 0
 
     for filename, path in sample_paths.items():
