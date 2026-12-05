@@ -3,6 +3,14 @@ from __future__ import annotations
 import math
 
 
+def _contains_marker(text: str, marker: str) -> bool:
+    """Match whole lexical phrases so '5 minutes' does not match '15 minutes'."""
+    import re
+
+    pattern = rf"(?<![a-z0-9]){re.escape(marker.casefold())}(?![a-z0-9])"
+    return re.search(pattern, text.casefold()) is not None
+
+
 def evaluate_ranking(
     ranked_document_ids: list[str],
     relevant_document_ids: list[str],
@@ -92,7 +100,7 @@ def evaluate_rag_answer(
     supported_source_ids = set()
     for fact in expected_facts:
         markers = fact.get("answer_markers", [])
-        retained = any(marker.casefold() in answer_lower for marker in markers)
+        retained = any(_contains_marker(answer_lower, marker) for marker in markers)
         if not retained:
             omitted_fact_ids.append(fact["id"])
             continue
@@ -102,7 +110,7 @@ def evaluate_rag_answer(
             source_id
             for source_id in valid_ids
             if any(
-                marker.casefold() in str(sources[source_id - 1].get("snippet", "")).casefold()
+                _contains_marker(str(sources[source_id - 1].get("snippet", "")), marker)
                 for marker in evidence_markers
             )
         }
@@ -114,14 +122,14 @@ def evaluate_rag_answer(
     unsupported_fact_ids = [
         fact["id"]
         for fact in unsupported_facts
-        if any(marker.casefold() in answer_lower for marker in fact.get("markers", []))
+        if any(_contains_marker(answer_lower, marker) for marker in fact.get("markers", []))
     ]
     unique_valid_citations = set(valid_ids)
     citation_count = len(citation_ids)
     expected_count = len(expected_facts)
     retained_count = len(retained_fact_ids)
     abstention_markers = abstention_markers or []
-    abstained = any(marker.casefold() in answer_lower for marker in abstention_markers)
+    abstained = any(_contains_marker(answer_lower, marker) for marker in abstention_markers)
 
     return {
         "expected_fact_count": expected_count,
