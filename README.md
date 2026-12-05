@@ -89,12 +89,18 @@ No AWS resources or paid APIs are required for local development. Embeddings and
 - Resume metrics will be added only after reproducible benchmark runs.
 
 
-## End-to-end RAG answer evaluation
+## End-to-end RAG answer-quality evaluation
 
-Index `samples/demo-handbook.txt` as `demo-handbook.txt`, start PostgreSQL and Ollama, then run:
+The repository includes four synthetic policy documents and a 20-case evaluation dataset (v1.3). Start PostgreSQL and Ollama, install the backend AI dependencies, then run these commands from the repository root:
 
 ```bash
+cd backend
+pip install -r requirements-ai.txt
+cd ..
+python benchmarks/prepare_rag_eval_corpus.py
 python benchmarks/benchmark_rag_answers.py
 ```
 
-The synthetic evaluation runs the production embedding, hybrid retrieval, cross-encoder reranking, and Ollama answer-generation functions. It reports answer-fact recall, citation grounding and validity, unsupported-claim matches, abstention accuracy, and per-stage latency. See [benchmark instructions](benchmarks/README.md). Marker-based scores are regression signals, not semantic truth judgments. The runner evaluates the indexed demo document after corpus-wide candidate retrieval; other files can compete for candidate slots but are excluded from answer context and scoring. It does not modify persistent application data.
+The preparation step is idempotent: it inserts only missing bundled fixtures and never updates or deletes existing documents or conversations. The evaluation exercises the production embedding, PostgreSQL hybrid retrieval, cross-encoder reranking, and Ollama generation path. It reports answer-fact recall, evidence grounding, unsupported-claim matches, citation validity/precision, abstention accuracy, and per-stage P50/P95 latency after model warm-up. See [benchmark instructions](benchmarks/README.md).
+
+Scores use deterministic lexical markers and are regression signals, not semantic truth judgments or production accuracy claims. Inspect generated answers and cited snippets in the JSON report. The runner reads the indexed corpus and does not mutate persistent application data. Do not put benchmark metrics on a resume until you have run the full evaluation locally and reviewed the report.
