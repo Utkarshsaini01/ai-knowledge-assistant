@@ -701,6 +701,29 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
     if not candidates:
         return "I couldn't find relevant information in the uploaded documents."
 
+    # Treat coordinated severity levels as separate requested entities.
+    severity_patterns = {
+        "critical": r"\\bcritical\\b",
+        "high": r"\\bhigh[\\s-]+severity\\b",
+        "medium": r"\\bmedium[\\s-]+severity\\b",
+        "low": r"\\blow[\\s-]+severity\\b",
+    }
+    requested_severities = [
+        pattern for pattern in severity_patterns.values()
+        if re.search(pattern, question, flags=re.IGNORECASE)
+    ]
+    severity_selected = []
+    if len(requested_severities) > 1:
+        for pattern in requested_severities:
+            matches = [
+                item for item in candidates
+                if re.search(pattern, item[4], flags=re.IGNORECASE)
+            ]
+            if not matches:
+                return "The provided documents do not specify this information."
+            matches.sort(key=lambda item: (-item[0], -item[1], item[2], item[3]))
+            severity_selected.append(matches[0])
+
     # Select the best evidence sentence for each independently requested clause.
     # This avoids pulling adjacent policies into a concise answer simply because
     # they share broad terms such as "production", "release", or "deployment".
@@ -708,8 +731,8 @@ def build_extractive_answer(question: str, sources: list[dict], max_sentences: i
         part.strip(" ,?.")
         for part in re.split(r"\s+and\s+", question, flags=re.IGNORECASE)
     ]
-    selected = []
-    for part in question_parts:
+    selected = severity_selected
+    for part in (question_parts if not selected else []):
         part_terms = _answer_terms(part)
         if len(part_terms) < 2:
             continue
