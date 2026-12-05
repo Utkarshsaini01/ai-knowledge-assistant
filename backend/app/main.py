@@ -372,81 +372,89 @@ def retrieve(vector: list[float], top_k: int, question: str = "") -> list[dict]:
     """Retrieve with semantic and PostgreSQL full-text candidates, fused via RRF."""
     with db() as conn, conn.cursor() as cur:
         return retrieve_with_cursor(cur, vector, question, top_k)
-def ensure_source_citations(answer: str, sources: list[dict]) -> str:
-    """Attach only the best-matching retrieved source to each uncited factual sentence."""
+def _is_abstention_response(answer: str) -> bool:
+    """Recognize direct and qualified forms of an evidence-based abstention."""
     import re
 
-    valid_ids = set(range(1, len(sources) + 1))
-    answer = re.sub(
-        r"\[Source\s+(\d+)(?:\s*:[^\]]*)?\]",
-        lambda match: f"[Source {int(match.group(1))}]" if int(match.group(1)) in valid_ids else "",
-        answer,
-    ).strip()
-    is_abstention = re.search(
+    return bool(re.search(
         r"\b(?:does not specify|do not specify|doesn't specify|don't specify|"
-        r"does not specifically mention|not specified|does not state|do not state|"
-        r"doesn't state|couldn't find relevant information|no relevant information)\b",
+        r"does not specifically mention|not specified|not explicitly (?:stated|specified|mentioned)|"
+        r"not (?:clearly )?(?:stated|specified) in (?:the )?(?:provided )?(?:documents|excerpts)|"
+        r"does not state|do not state|doesn't state|couldn't find relevant information|"
+        r"no relevant information)\b",
         answer,
         flags=re.IGNORECASE,
-    )
-    if is_abstention:
-        answer = re.sub(r"\s*\[Source\s+\d+(?:\s*:[^\]]*)?\]", "", answer)
-        answer = re.sub(r"(?im)^\s*Sources?:.*$", "", answer)
+    ))
+
+
+def _strip_retrieved_document_headings(answer: str, sources: list[dict]) -> str:
+    """Remove source titles and section labels that a small model may echo."""
+    import re
+
+    titles = set()
+    labels = set()
+    for source in sources:
+        snippet = str(source.get("snippet", ""))
+        titles.update(re.findall(r"\bDEMO [A-Z][A-Z ]+(?: GUIDE)?(?=\s)", snippet))
+        labels.update(re.findall(r"\b([A-Z][A-Za-z -]{2,35}):", snippet))
+
+    cleaned = []
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", answer):
+        value = sentence.strip()
+        if not value:
+            continue
+        value = re.sub(r"(?i)^Source\s+\d+\s*", "", value)
+        for title in sorted(titles, key=len, reverse=True):
+            value = re.sub(rf"(?i)^{re.escape(title)}\s*", "", value)
+        for label in sorted(labels, key=len, reverse=True):
+            value = re.sub(rf"(?i)^{re.escape(label)}:\s*", "", value)
+        value = re.sub(r"(?i)^(?:states?|says?|notes?)\s+that\s+", "", value)
+        if value:
+            cleaned.append(value)
+    return " ".join(cleaned)
+
+
+def ensure_source_citations(answer: str, sources: list[dict]) -> str:
+    """Attach the best evidence source to each factual answer sentence."""
+    import re
+
+    # Strip model-supplied labels before sentence segmentation. A trailing
+    # citation must not cause multiple claims to be treated as one unit.
+    answer = re.sub(r"\[Source\s+\d+(?:\s*:[^\]]*)?\]", "", answer)
+    answer = re.sub(r"(?im)^\s*Sources?:.*$", "", answer).strip()
+    answer = _strip_retrieved_document_headings(answer, sources)
+    if _is_abstention_response(answer):
         return answer.strip()
 
-    answer = re.sub(r"(?im)^\s*Sources?:.*$", "", answer)
-    sentences = re.split(r"(?<=[.!?])\s+(?!\[Source\s+\d+\])", answer)
     grounded_sentences = []
+    sentences = re.split(r"(?<=[.!?])\s+|\n+|;\s*", answer)
     for sentence in sentences:
-        sentence = sentence.strip()
-        if not sentence or re.match(r"(?i)^sources?:", sentence):
+        claim = sentence.strip()
+        if not claim or re.match(r"(?i)^sources?:", claim):
             continue
-        cited_ids = {
-            int(value)
-            for value in re.findall(r"\[Source\s+(\d+)(?:\s*:[^\]]*)?\]", sentence)
-            if 1 <= int(value) <= len(sources)
-        }
-        claim = re.sub(r"\[Source\s+\d+(?:\s*:[^\]]*)?\]", "", sentence).strip()
         claim_terms = _answer_terms(claim)
         if not claim_terms:
-            grounded_sentences.append(sentence)
+            grounded_sentences.append(claim)
             continue
 
-        # Match each answer sentence against individual evidence sentences, not
-        # the entire chunk. Long chunks often contain adjacent policies that can
-        # otherwise outscore the sentence that actually supports this claim.
         scored_sources = []
         for source_id, source in enumerate(sources, start=1):
             evidence_sentences = re.split(
                 r"(?<=[.!?])\s+", str(source.get("snippet", "")).strip()
             )
-            best_source_overlap = max(
-                (
-                    len(claim_terms & _answer_terms(evidence_sentence))
-                    for evidence_sentence in evidence_sentences
-                ),
+            best_overlap = max(
+                (len(claim_terms & _answer_terms(item)) for item in evidence_sentences),
                 default=0,
             )
-            scored_sources.append((best_source_overlap, source_id))
-        best_overlap = max((score for score, _ in scored_sources), default=0)
-        best_ids = [
-            source_id for score, source_id in scored_sources
-            if score == best_overlap and score >= 2
-        ]
+            coverage = best_overlap / max(1, len(claim_terms))
+            scored_sources.append((coverage, best_overlap, source_id))
 
-        # A model-provided citation is only a hint. Never preserve it when
-        # another retrieved excerpt matches the claim more strongly.
-        cited_best_ids = [source_id for source_id in best_ids if source_id in cited_ids]
-        selected_ids = cited_best_ids[:1] if cited_best_ids else best_ids[:1]
-
-        if selected_ids:
-            sentence = claim + " " + " ".join(f"[Source {source_id}]" for source_id in selected_ids)
-        else:
-            sentence = claim
-        grounded_sentences.append(sentence)
+        best_score = max(scored_sources, default=(0.0, 0, 0))
+        if best_score[1] >= 2 and best_score[0] >= 0.2:
+            claim += f" [Source {best_score[2]}]"
+        grounded_sentences.append(claim)
 
     return " ".join(grounded_sentences).strip()
-
 
 def build_contextual_retrieval_query(
     question: str,
@@ -1037,13 +1045,7 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
     """Detect metadata-only or query-irrelevant model output."""
     import re
 
-    abstention_match = re.search(
-        r"\b(?:does not specify|do not specify|doesn't specify|don't specify|"
-        r"does not specifically mention|not specified|does not state|do not state|"
-        r"doesn't state|couldn't find relevant information|no relevant information)\b",
-        answer,
-        flags=re.IGNORECASE,
-    )
+    abstention_match = _is_abstention_response(answer)
     if abstention_match:
         # A disclaimer does not make an answer safe if it then adds an unsupported
         # explanation or maps a different policy to the requested policy.
@@ -1053,12 +1055,7 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
             "therefore", "which is a type of", "includes time off",
         )
         extractive_answer = build_extractive_answer(question, sources or [])
-        extractive_is_abstention = bool(re.search(
-            r"\b(?:does not specify|do not specify|not specified|"
-            r"couldn't find relevant information)\b",
-            extractive_answer,
-            flags=re.IGNORECASE,
-        ))
+        extractive_is_abstention = _is_abstention_response(extractive_answer)
         return (
             any(bridge in tail for bridge in unsupported_bridges)
             or _answer_omits_multi_part_requirements(question, answer, sources or [])
