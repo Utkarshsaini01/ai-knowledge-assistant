@@ -612,7 +612,7 @@ def _answer_terms(text: str) -> set[str]:
     return terms
 
 
-def build_extractive_answer(question: str, sources: list[dict], max_sentences: int = 3) -> str:
+def build_extractive_answer(question: str, sources: list[dict], max_sentences: int = 5) -> str:
     """Build a conservative sentence-level answer when the local LLM is unhelpful."""
     import re
 
@@ -832,6 +832,42 @@ def _answer_omits_enumerated_requirements(
     return False
 
 
+def _answer_omits_multi_part_requirements(
+    question: str, answer: str, sources: list[dict]
+) -> bool:
+    """Detect when an answer skips a separately answerable clause of a compound question."""
+    import re
+
+    parts = [part.strip(" ,?.") for part in re.split(r"\s+and\s+", question, flags=re.IGNORECASE)]
+    if len(parts) < 2:
+        return False
+
+    answer_terms = _answer_terms(answer)
+    evidence_sentences = []
+    for source in sources:
+        evidence_sentences.extend(
+            sentence.strip()
+            for sentence in re.split(r"(?<=[.!?])\s+", source.get("snippet", "").strip())
+            if sentence.strip()
+        )
+
+    for part in parts:
+        part_terms = _answer_terms(part)
+        if len(part_terms) < 2:
+            continue
+        matches = [
+            (len(part_terms & _answer_terms(sentence)), sentence)
+            for sentence in evidence_sentences
+        ]
+        best_overlap, best_sentence = max(matches, default=(0, ""))
+        if best_overlap < 2:
+            continue
+        evidence_terms = _answer_terms(best_sentence)
+        if len(answer_terms & evidence_terms) < 2:
+            return True
+    return False
+
+
 def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dict] | None = None) -> bool:
     """Detect metadata-only or query-irrelevant model output."""
     import re
@@ -853,6 +889,8 @@ def _generated_answer_is_unhelpful(question: str, answer: str, sources: list[dic
         )
         return any(bridge in tail for bridge in unsupported_bridges)
     if _answer_has_numeric_evidence_conflict(question, answer, sources or []):
+        return True
+    if _answer_omits_multi_part_requirements(question, answer, sources or []):
         return True
     if _answer_omits_enumerated_requirements(question, answer, sources or []):
         return True
