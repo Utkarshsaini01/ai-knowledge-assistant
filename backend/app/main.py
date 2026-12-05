@@ -956,12 +956,17 @@ def _answer_omits_compound_evidence_facts(
         "must", "policy", "production", "question", "receive", "request",
         "service", "system", "ticket", "within",
     }
-    evidence_sentences = [
-        sentence.strip()
-        for source in sources
-        for sentence in re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip())
-        if sentence.strip()
-    ]
+    evidence_sentences = []
+    for source in sources:
+        sentences = re.split(r"(?<=[.!?])\\s+", source.get("snippet", "").strip())
+        for sentence in sentences:
+            # Split coordinated evidence clauses so a neighbouring fact cannot
+            # satisfy a different part of the user's compound question.
+            evidence_sentences.extend(
+                clause.strip(" ,;")
+                for clause in re.split(r"\\s+and\\s+", sentence, flags=re.IGNORECASE)
+                if clause.strip(" ,;")
+            )
 
     for part in parts:
         part_terms = _answer_terms(part)
